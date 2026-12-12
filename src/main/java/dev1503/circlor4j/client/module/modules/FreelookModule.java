@@ -57,7 +57,7 @@ public class FreelookModule extends Module {
 			return;
 		}
 		rotYaw += (float) yawDelta;
-		rotPitch = Mth.clamp(rotPitch + (float) pitchDelta, -90.0F, 90.0F);
+		rotPitch = Math.clamp(rotPitch + (float) pitchDelta, -90.0F, 90.0F);
 	}
 
 	public static float[] getRotation() {

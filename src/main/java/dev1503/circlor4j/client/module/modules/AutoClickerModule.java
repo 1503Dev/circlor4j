@@ -84,7 +84,7 @@ public class AutoClickerModule extends Module {
 	}
 
 	private static boolean isMouseDown(Minecraft mc, int button) {
-		return button == 0 ? mc.mouseHandler.isLeftPressed() : mc.mouseHandler.isRightPressed();
+		return button == 0 ? mc.options.keyAttack.isDown() : mc.options.keyUse.isDown();
 	}
 
 	private void leftClick(Minecraft mc, LocalPlayer player) {

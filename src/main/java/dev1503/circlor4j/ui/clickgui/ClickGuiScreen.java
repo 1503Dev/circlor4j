@@ -149,7 +149,7 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
 		graphics.fill(0, 0, this.width, this.height, ClickGuiModule.getBackgroundColor());
 	}
 
@@ -222,7 +222,9 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		this.lastMouseX = mouseX;
 		this.lastMouseY = mouseY;
 		if (this.renderedLang != null && !this.renderedLang.equals(I18n.lang)) {

@@ -13,6 +13,8 @@
 		"LightmapRenderStateExtractorMixin",
 		"LivingEntityRendererMixin",
 		"LocalPlayerMixin",
+		"ClientCommonPacketListenerImplMixin",
+		"LevelExtractorMixin",
 		"CameraMixin",
 		"ConnectionMixin",
 		"ClientInputMixin",
