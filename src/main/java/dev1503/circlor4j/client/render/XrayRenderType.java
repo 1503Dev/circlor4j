@@ -1,12 +1,12 @@
 package dev1503.circlor4j.client.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev1503.circlor4j.client.mixin.RenderTypeAccessor;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
@@ -38,7 +38,7 @@ public final class XrayRenderType {
 			.withPrimitiveTopology(PrimitiveTopology.LINES)
 			.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
 			.build();
-		RenderSetup setup = RenderSetup.builder(pipeline)
+		RenderSetup setup = RenderSetup.nonOitBuilder(pipeline)
 			.setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
 			.createRenderSetup();
 		return RenderTypeAccessor.circlor4jCreate("circlor4j_xray", setup);

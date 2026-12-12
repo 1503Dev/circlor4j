@@ -283,7 +283,9 @@ public class AddKeyBindDialog extends Screen {
 	// ---- rendering ----
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		int dx = this.dialogX();
 		int dy = this.dialogY();
 		graphics.fill(0, 0, this.width, this.height, 0x80000000);

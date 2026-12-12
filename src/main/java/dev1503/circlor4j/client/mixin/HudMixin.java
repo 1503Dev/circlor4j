@@ -4,7 +4,6 @@ import dev1503.circlor4j.client.render.ItemTagRenderer;
 import dev1503.circlor4j.client.render.NameTagRenderer;
 import dev1503.circlor4j.client.render.TracerRenderer;
 import dev1503.circlor4j.ui.horionarraylist.HorionArrayList;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class HudMixin {
 
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
-	private void circlor4jOverlays(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+	private void circlor4jOverlays(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		TracerRenderer.render(graphics);
 		ItemTagRenderer.render(graphics);
 		NameTagRenderer.render(graphics);

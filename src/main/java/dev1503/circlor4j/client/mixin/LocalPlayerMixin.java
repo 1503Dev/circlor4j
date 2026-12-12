@@ -1,5 +1,6 @@
 package dev1503.circlor4j.client.mixin;
 
+import dev1503.circlor4j.client.module.modules.CriticalsModule;
 import dev1503.circlor4j.client.module.modules.FastStopModule;
 import dev1503.circlor4j.client.module.modules.JetpackModule;
 import dev1503.circlor4j.client.module.modules.NoFallModule;
@@ -41,6 +42,11 @@ public abstract class LocalPlayerMixin {
 			return 1.0;
 		}
 		return instance.getAttributeValue(attribute);
+	}
+
+	@Inject(method = "sendChanges", at = @At("TAIL"))
+	private void circlor4jFlushCriticals(CallbackInfo ci) {
+		CriticalsModule.flushAtTickEnd((LocalPlayer) (Object) this);
 	}
 
 	@Inject(method = "isSlowDueToUsingItem", at = @At("RETURN"), cancellable = true)

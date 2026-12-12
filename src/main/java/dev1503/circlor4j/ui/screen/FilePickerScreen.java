@@ -235,7 +235,9 @@ public class FilePickerScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		graphics.fill(0, 0, this.width, this.height, BODY_COLOR);
 		String title = tr(this.mode == Mode.LOAD ? "ui.keybinds.load" : "ui.keybinds.save_as", this.mode == Mode.LOAD ? "Load" : "Save As");
 		UiText.scaledText(graphics, this.font, title, this.width / 2 - UiText.scaledWidth(this.font, title) / 2, 10, TITLE_COLOR);

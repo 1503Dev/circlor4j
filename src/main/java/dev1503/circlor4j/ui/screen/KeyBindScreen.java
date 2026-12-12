@@ -60,7 +60,9 @@ public class KeyBindScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		graphics.fill(0, 0, this.width, this.height, BODY_COLOR);
 		String title = I18n.t("ui.keybinds.name");
 		if (title.isEmpty() || title.equals("ui.keybinds.name")) {
