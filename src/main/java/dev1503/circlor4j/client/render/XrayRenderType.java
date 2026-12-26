@@ -1,46 +1,40 @@
 package dev1503.circlor4j.client.render;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import dev1503.circlor4j.client.mixin.RenderTypeAccessor;
-import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.rendertype.LayeringTransform;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalDouble;
+import net.minecraft.client.renderer.RenderType;
 
-public final class XrayRenderType {
-	public static final RenderType XRAY = create();
+/** Lines drawn to the main framebuffer without testing or writing depth. */
+public final class XrayRenderType extends RenderType {
+	private static final Map<Double, RenderType> WIDTHS = new HashMap<>();
+	public static final RenderType XRAY = lines(2.0);
 
-	private XrayRenderType() {
+	public static RenderType lines(double width) {
+		return WIDTHS.computeIfAbsent(width, XrayRenderType::new);
 	}
 
-	private static RenderType create() {
-		RenderPipeline.Snippet globals = RenderPipeline.builder()
-			.withBindGroupLayout(BindGroupLayouts.GLOBALS)
-			.buildSnippet();
-		RenderPipeline.Snippet matricesFog = RenderPipeline.builder(globals)
-			.withBindGroupLayout(BindGroupLayouts.PROJECTION)
-			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-			.withBindGroupLayout(BindGroupLayouts.FOG)
-			.buildSnippet();
-		RenderPipeline pipeline = RenderPipeline.builder(matricesFog)
-			.withLocation("circlor4j/xray")
-			.withVertexShader("core/rendertype_lines")
-			.withFragmentShader("core/rendertype_lines")
-			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-			.withCull(false)
-			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
-			.withPrimitiveTopology(PrimitiveTopology.LINES)
-			.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-			.build();
-		RenderSetup setup = RenderSetup.nonOitBuilder(pipeline)
-			.setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
-			.createRenderSetup();
-		return RenderTypeAccessor.circlor4jCreate("circlor4j_xray", setup);
+	private XrayRenderType(double width) {
+		this(width, List.of(RENDERTYPE_LINES_SHADER, TRANSLUCENT_TRANSPARENCY,
+			NO_CULL, COLOR_WRITE, new LineStateShard(OptionalDouble.of(width))));
+	}
+
+	private XrayRenderType(double width, List<net.minecraft.client.renderer.RenderStateShard> states) {
+		super("circlor4j_overlay_lines_" + width, DefaultVertexFormat.POSITION_COLOR_NORMAL,
+			VertexFormat.Mode.LINES, 1536, false, false,
+			() -> {
+				states.forEach(state -> state.setupRenderState());
+				// In 1.21.1 NO_DEPTH_TEST (GL_ALWAYS) is a no-op state shard.
+				// Ground rendering can leave depth testing enabled, so disable it explicitly.
+				RenderSystem.disableDepthTest();
+			},
+			() -> {
+				states.reversed().forEach(state -> state.clearRenderState());
+				RenderSystem.enableDepthTest();
+			});
 	}
 }

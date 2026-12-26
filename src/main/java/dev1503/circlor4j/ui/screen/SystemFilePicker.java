@@ -1,68 +1,63 @@
 package dev1503.circlor4j.ui.screen;
 
 import dev1503.circlor4j.i18n.I18n;
-import java.nio.ByteBuffer;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.sdl.SDLDialog;
-import org.lwjgl.sdl.SDL_DialogFileCallback;
-import org.lwjgl.sdl.SDL_DialogFileFilter;
-import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
-/** SDL may complete on another thread. Keep all native filter storage alive until completion. */
 public final class SystemFilePicker {
-	private static final ByteBuffer NAME = MemoryUtil.memUTF8("JSON (*.json)");
-	private static final ByteBuffer PATTERN = MemoryUtil.memUTF8("json");
-	private static final SDL_DialogFileFilter.Buffer FILTER = SDL_DialogFileFilter.create(1);
-	private static final SDL_DialogFileCallback CALLBACK = SDL_DialogFileCallback.create(SystemFilePicker::selected);
-	private static Predicate<Path> pending;
-	private static boolean saving;
-
-	static {
-		FILTER.get(0).set(NAME, PATTERN);
-	}
+	private static boolean pending;
 
 	private SystemFilePicker() {
 	}
 
 	public static void show(Path initial, boolean save, Predicate<Path> action) {
-		if (pending != null) {
+		if (pending) {
 			return;
 		}
-		Minecraft mc = Minecraft.getInstance();
-		long window = mc.getWindow().handle();
+		pending = true;
+		Minecraft minecraft = Minecraft.getInstance();
 		String location = initial.toAbsolutePath().normalize().toString();
-		pending = action;
-		saving = save;
-		if (save) {
-			SDLDialog.SDL_ShowSaveFileDialog(CALLBACK, 0L, window, FILTER, location);
-		} else {
-			SDLDialog.SDL_ShowOpenFileDialog(CALLBACK, 0L, window, FILTER, location, false);
-		}
+		Thread.ofVirtual().name("Circlor4J file picker").start(() -> {
+			String name = null;
+			boolean failed = false;
+			try (MemoryStack stack = MemoryStack.stackPush()) {
+				PointerBuffer filter = stack.pointers(stack.UTF8("*.json"));
+				name = save
+					? TinyFileDialogs.tinyfd_saveFileDialog("Circlor4J", location, filter, "JSON (*.json)")
+					: TinyFileDialogs.tinyfd_openFileDialog("Circlor4J", location, filter, "JSON (*.json)", false);
+			} catch (RuntimeException | LinkageError e) {
+				failed = true;
+			}
+			String selected = name;
+			boolean dialogFailed = failed;
+			minecraft.execute(() -> complete(minecraft, selected, dialogFailed, save, action));
+		});
 	}
 
-	private static void selected(long userdata, long files, int filter) {
-		// SDL owns the UTF-8 paths only for the duration of this callback.
-		String name = files == 0 ? null : MemoryUtil.memUTF8Safe(MemoryUtil.memGetAddress(files));
-		Minecraft mc = Minecraft.getInstance();
-		mc.schedule(() -> {
-			Predicate<Path> action = pending;
-			pending = null;
-			if (name == null && files != 0) {
-				return; // Cancelled.
-			}
-			if (name != null) {
-				boolean json = name.toLowerCase(Locale.ROOT).endsWith(".json");
-				if ((json || saving) && action.test(Path.of(json ? name : name + ".json"))) {
+	private static void complete(Minecraft minecraft, String name, boolean failed, boolean save, Predicate<Path> action) {
+		pending = false;
+		if (name == null && !failed) {
+			return;
+		}
+		if (name != null) {
+			boolean json = name.toLowerCase(Locale.ROOT).endsWith(".json");
+			try {
+				if ((json || save) && action.test(Path.of(json ? name : name + ".json"))) {
 					return;
 				}
+			} catch (InvalidPathException ignored) {
+				// Report an invalid selection the same way as other import/export failures.
 			}
-			SystemToast.add(mc.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
-				Component.literal("Circlor4J"), Component.literal(I18n.t("ui.file.error", "Could not load or save JSON")));
-		});
+		}
+		SystemToast.add(minecraft.getToasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
+			Component.literal("Circlor4J"), Component.literal(I18n.t("ui.file.error", "Could not load or save JSON")));
 	}
 }

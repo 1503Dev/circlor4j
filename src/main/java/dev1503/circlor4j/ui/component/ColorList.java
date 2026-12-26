@@ -6,11 +6,10 @@ import dev1503.circlor4j.i18n.I18n;
 import dev1503.circlor4j.ui.StatusManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +35,7 @@ public class ColorList extends Component {
 	private static final int ROW_HOVER_COLOR = 0x40FFFFFF;
 	private static final int ROW_TEXT_COLOR = 0xFFAAAAAA;
 
-	private static final int WIN_BG_COLOR = 0xE0101010;
+	private static final int WIN_BG_COLOR = 0xFF101010;
 	private static final int WIN_BORDER_COLOR = 0xFF3A3A3A;
 	private static final int ITEM_BG_COLOR = 0x20FFFFFF;
 	private static final int ITEM_HOVER_COLOR = 0x40FFFFFF;
@@ -241,12 +240,12 @@ public class ColorList extends Component {
 
 	private void openPicker(int index, int mx, int my) {
 		String id = this.members.get(index);
-		Block block = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(id));
+		Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(id));
 		String name = block != null ? block.getName().getString() : id;
 		ColorPicker picker = new ColorPicker(this.status, this.colorPath(id), name, XrayModule.defaultColorFor(id), mx, my, this.width, CategoryWindow.ROW_HEIGHT);
 		picker.setPosition(mx, my);
 		this.activePicker = picker;
-		MouseButtonEvent event = new MouseButtonEvent(mx, my, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+		MouseButtonEvent event = new MouseButtonEvent(mx, my, InputConstants.MOUSE_BUTTON_LEFT);
 		this.activePicker.mouseClickedRow(event);
 	}
 
@@ -295,6 +294,10 @@ public class ColorList extends Component {
 		if (!this.windowOpen) {
 			return;
 		}
+		graphics.renderPopup(() -> this.renderWindowContents(graphics, font, mouseX, mouseY));
+	}
+
+	private void renderWindowContents(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		this.rebuildMembers();
 		int wx = this.winX();
 		int wy = this.winY();
@@ -329,7 +332,7 @@ public class ColorList extends Component {
 			graphics.fill(listLeft, itemY, listLeft + BORDER_W, itemY + ITEM_H, color);
 			this.renderBlockIcon(graphics, id, listLeft + BORDER_W + 1, itemY + 1);
 			int textX = listLeft + BORDER_W + ICON + 4;
-			Block block = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(id));
+			Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(id));
 			String name = block != null ? block.getName().getString() : id;
 			String fittedName = UiText.fit(font, name, Math.max(0, listW - (BORDER_W + ICON + 6)));
 			UiText.scaledText(graphics, font, fittedName, textX, itemY + 2, ITEM_NAME_COLOR);
@@ -348,11 +351,11 @@ public class ColorList extends Component {
 	}
 
 	private void renderBlockIcon(GuiGraphicsExtractor graphics, String id, int x, int y) {
-		Identifier identifier = Identifier.tryParse(id);
+		ResourceLocation identifier = ResourceLocation.tryParse(id);
 		if (identifier == null) {
 			return;
 		}
-		Block block = BuiltInRegistries.BLOCK.getValue(identifier);
+		Block block = BuiltInRegistries.BLOCK.get(identifier);
 		if (block == null || block == Blocks.AIR) {
 			return;
 		}

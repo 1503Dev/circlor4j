@@ -3,8 +3,8 @@ package dev1503.circlor4j.ui.component;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev1503.circlor4j.ui.StatusManager;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 
 /**
  * A dropdown row. Clicking the row opens a separate top-layer popup whose right edge hugs the
@@ -15,7 +15,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 public class Dropdown extends Component {
 	private static final int MENU_PADDING = 8;
 	private static final int HOVER_COLOR = 0x40FFFFFF;
-	private static final int MENU_BG_COLOR = 0xE0101010;
+	private static final int MENU_BG_COLOR = 0xFF101010;
 	private static final int MENU_BORDER_COLOR = 0xFF3A3A3A;
 	private static final int LABEL_COLOR = 0xFFAAAAAA;
 	private static final int VALUE_COLOR = 0xFFFFFFFF;
@@ -160,6 +160,10 @@ public class Dropdown extends Component {
 		if (!this.menuOpen) {
 			return;
 		}
+		graphics.renderPopup(() -> this.renderMenuContents(graphics, font, mouseX, mouseY));
+	}
+
+	private void renderMenuContents(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		int menuX = this.menuX(font);
 		int menuY = this.menuY();
 		int menuW = this.menuWidth(font);

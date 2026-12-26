@@ -1,7 +1,7 @@
 package dev1503.circlor4j.ui.component;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 
 /** Small text helpers for UI components: scaled content text and label fitting. */
 public final class UiText {

@@ -4,7 +4,7 @@ import dev1503.circlor4j.client.module.Module;
 import dev1503.circlor4j.client.module.ModuleCategory;
 import dev1503.circlor4j.ui.StatusManager;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -123,7 +123,7 @@ public class XrayModule extends Module {
 				continue;
 			}
 			String blockId = entry.getKey().substring(blocksPrefix().length());
-			Block block = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(blockId));
+			Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(blockId));
 			if (block != null && block != Blocks.AIR) {
 				cachedEnabledBlocks.add(block);
 			}
@@ -137,7 +137,7 @@ public class XrayModule extends Module {
 		Map<Block, Integer> previous = new HashMap<>(cachedBlockColors);
 		cachedBlockColors.clear();
 		for (Block block : cachedEnabledBlocks) {
-			Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+			ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
 			String key = id.toString();
 			int defaultColor = DEFAULT_COLORS.getOrDefault(key, 0xFFFFFFFF);
 			int color = StatusManager.getInstance().getInt(colorPath(key), defaultColor);
@@ -173,7 +173,7 @@ public class XrayModule extends Module {
 		if (color != null) {
 			return color;
 		}
-		Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+		ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
 		return DEFAULT_COLORS.getOrDefault(id.toString(), 0xFFFFFFFF);
 	}
 

@@ -5,7 +5,7 @@ import dev1503.circlor4j.client.module.ModuleCategory;
 import dev1503.circlor4j.ui.StatusManager;
 import java.lang.ref.WeakReference;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -74,7 +74,7 @@ public class TargetHudModule extends Module {
 		boolean attackOnly = status.getBoolean(ID + "/attack_only/enabled", true);
 		LivingEntity target = lastTarget.get();
 		long now = Util.getMillis();
-		if (mc.gui.screen() == null && mc.hitResult instanceof EntityHitResult hit
+		if (mc.screen == null && mc.hitResult instanceof EntityHitResult hit
 			&& hit.getEntity() instanceof LivingEntity focused && accepts(focused)
 			&& (!attackOnly || (attacked && focused == target))) {
 			if (focused != target) {

@@ -3,9 +3,8 @@ package dev1503.circlor4j.client.render;
 import dev1503.circlor4j.client.module.modules.AntiBotModule;
 import dev1503.circlor4j.client.module.modules.NameTagModule;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -19,10 +18,10 @@ public final class NameTagRenderer {
 	private NameTagRenderer() {
 	}
 
-	public static void capture(CameraRenderState camera) {
-		cameraPos = camera.pos;
-		viewRotation = camera.viewRotationMatrix;
-		projection = camera.projectionMatrix;
+	public static void capture(Vec3 position, Matrix4f view, Matrix4f projectionMatrix) {
+		cameraPos = position;
+		viewRotation = new Matrix4f(view);
+		projection = new Matrix4f(projectionMatrix);
 	}
 
 	public static void render(GuiGraphicsExtractor graphics) {

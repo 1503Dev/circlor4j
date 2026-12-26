@@ -15,7 +15,7 @@ public abstract class NoParticlesParticleEngineMixin {
 	// FireworkParticles$Starter.createParticle dereference the result without a
 	// null check (sparkParticle.setTrail) and crash. add(Particle) is the single
 	// chokepoint every particle must pass through to be ticked or rendered.
-	@Inject(method = "add", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "add(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true)
 	private void cancelAddParticle(Particle particle, CallbackInfo ci) {
 		if (NoParticlesModule.isActive()) {
 			ci.cancel();

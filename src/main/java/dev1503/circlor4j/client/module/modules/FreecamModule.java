@@ -68,7 +68,7 @@ public class FreecamModule extends Module {
 	public void onTick() {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (!available || player == null || mc.gui.screen() != null) {
+		if (!available || player == null || mc.screen != null) {
 			return;
 		}
 

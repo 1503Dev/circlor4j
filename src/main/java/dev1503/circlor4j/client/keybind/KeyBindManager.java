@@ -31,11 +31,11 @@ public final class KeyBindManager {
 	}
 
 	private static KeyBind defaultClickGuiShiftBind() {
-		return clickGuiBind(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_RSHIFT));
+		return clickGuiBind(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_RSHIFT));
 	}
 
 	private static KeyBind defaultClickGuiYBind() {
-		return clickGuiBind(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_Y));
+		return clickGuiBind(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_Y));
 	}
 
 	private static List<KeyBind> defaultClickGuiBinds() {
@@ -86,13 +86,13 @@ public final class KeyBindManager {
 	 * Returns true if the event was consumed.
 	 */
 	public static boolean onKeyInput(InputConstants.Key key, boolean shift, boolean ctrl, boolean alt, int action) {
-		boolean inGui = Minecraft.getInstance().gui.screen() != null;
+		boolean inGui = Minecraft.getInstance().screen != null;
 		boolean consumed = false;
 		for (KeyBind bind : BINDS) {
 			if (inGui && !isClickGuiBind(bind)) {
 				continue;
 			}
-			if (action == InputConstants.RELEASE) {
+			if (action == org.lwjgl.glfw.GLFW.GLFW_RELEASE) {
 				if (bind.matchesKey(key) && bind.isDown()) {
 					if (bind.getMode() == KeyBind.Mode.HOLD) {
 						setFunctionEnabled(bind.getFunction(), false);
@@ -100,7 +100,7 @@ public final class KeyBindManager {
 					bind.setDown(false);
 					consumed = true;
 				}
-			} else if (action == InputConstants.PRESS) {
+			} else if (action == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
 				if (!bind.matches(key, shift, ctrl, alt) || bind.isDown()) {
 					continue;
 				}
@@ -199,7 +199,7 @@ public final class KeyBindManager {
 	private static void ensureClickGuiBind() {
 		boolean hasValid = false;
 		boolean hasY = false;
-		InputConstants.Key yKey = InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_Y);
+		InputConstants.Key yKey = InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_Y);
 		for (KeyBind bind : BINDS) {
 			if (!isClickGuiBind(bind)) {
 				continue;

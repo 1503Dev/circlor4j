@@ -93,7 +93,7 @@ public class AimBotModule extends Module {
 		if (mc.player == null || mc.level == null) {
 			return;
 		}
-		if (!isInventoryEnabled() && mc.gui.screen() != null) {
+		if (!isInventoryEnabled() && mc.screen != null) {
 			this.initialized = false;
 			return;
 		}

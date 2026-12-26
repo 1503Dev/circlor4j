@@ -205,9 +205,7 @@ public final class XrayRenderer {
 		}
 	}
 
-	public static void render(com.mojang.blaze3d.vertex.PoseStack poseStack,
-							  net.minecraft.client.renderer.SubmitNodeCollector collector,
-							  Vec3 cameraPos) {
+	public static void render(com.mojang.blaze3d.vertex.VertexConsumer vertices, Vec3 cameraPos) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null || !XrayModule.isActive()) {
 			return;
@@ -223,7 +221,13 @@ public final class XrayRenderer {
 		}
 
 		for (Outline outline : cachedOutlines) {
-			collector.submitShapeOutline(poseStack, outline.shape, XrayRenderType.XRAY, outline.color, 2.0f, true);
+			outline.shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> {
+				Vec3 normal = new Vec3(x2 - x1, y2 - y1, z2 - z1).normalize();
+				vertices.addVertex((float) (x1 - cameraPos.x), (float) (y1 - cameraPos.y), (float) (z1 - cameraPos.z))
+					.setColor(outline.color).setNormal((float) normal.x, (float) normal.y, (float) normal.z);
+				vertices.addVertex((float) (x2 - cameraPos.x), (float) (y2 - cameraPos.y), (float) (z2 - cameraPos.z))
+					.setColor(outline.color).setNormal((float) normal.x, (float) normal.y, (float) normal.z);
+			});
 		}
 	}
 }

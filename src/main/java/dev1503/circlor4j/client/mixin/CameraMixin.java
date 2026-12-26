@@ -3,12 +3,8 @@ package dev1503.circlor4j.client.mixin;
 import dev1503.circlor4j.client.module.modules.FreecamModule;
 import dev1503.circlor4j.client.module.modules.FreelookModule;
 import dev1503.circlor4j.client.module.modules.NoCameraClipModule;
-import dev1503.circlor4j.client.module.modules.ZoomModule;
 import net.minecraft.client.Camera;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,49 +31,28 @@ public abstract class CameraMixin {
 	@Shadow
 	private Entity entity;
 
-	@Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
-	private void circlor4jZoom(float partialTicks, CallbackInfoReturnable<Float> cir) {
-		if (ZoomModule.isActive()) {
-			cir.setReturnValue((float) ZoomModule.getFov());
-		}
-	}
-
-	@Inject(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", shift = At.Shift.AFTER))
-	private void circlor4jCameraRotation(float partialTicks, CallbackInfo ci) {
-		if (this.entity == Minecraft.getInstance().player && FreelookModule.isActive()) {
-			float[] rot = FreelookModule.getRotation();
-			if (rot != null) {
-				this.setRotation(rot[0], rot[1]);
-			}
-		} else if (this.isFreecamCamera()) {
-			float[] rot = FreecamModule.getInterpolatedRotation(partialTicks);
-			if (rot != null) {
-				this.setRotation(rot[0], rot[1]);
+	// Set the orbit rotation before vanilla computes the third-person offset and wall clipping.
+	@Redirect(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 0))
+	private void circlor4jFreelookRotation(Camera camera, float yaw, float pitch) {
+		if (this.entity == Minecraft.getInstance().player && FreelookModule.isActive() && !isFreecamCamera()) {
+			float[] rotation = FreelookModule.getRotation();
+			if (rotation != null) {
+				this.setRotation(rotation[0], rotation[1]);
+				return;
 			}
 		}
+		this.setRotation(yaw, pitch);
 	}
 
-	@Inject(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
-	private void circlor4jFreecamPosition(float partialTicks, CallbackInfo ci) {
-		if (this.isFreecamCamera()) {
+	@Inject(method = "setup", at = @At("TAIL"))
+	private void circlor4jCamera(net.minecraft.world.level.BlockGetter level, Entity entity, boolean thirdPerson, boolean reverse, float partialTicks, CallbackInfo ci) {
+		if (isFreecamCamera()) {
 			Vec3 pos = FreecamModule.getInterpolatedPosition(partialTicks);
-			if (pos != null) {
-				this.setPosition(pos.x, pos.y, pos.z);
-			}
+			float[] rot = FreecamModule.getInterpolatedRotation(partialTicks);
+			if (pos != null) setPosition(pos.x, pos.y, pos.z);
+			if (rot != null) setRotation(rot[0], rot[1]);
+			detached = true;
 		}
-	}
-
-	@Inject(method = "alignWithEntity", at = @At("TAIL"))
-	private void circlor4jFreecamDetached(float partialTicks, CallbackInfo ci) {
-		if (this.isFreecamCamera()) {
-			this.detached = true;
-		}
-	}
-
-	@Redirect(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;getCameraType()Lnet/minecraft/client/CameraType;"))
-	private CameraType circlor4jFreecamPerspective(Options options) {
-		CameraType original = options.getCameraType();
-		return this.isFreecamCamera() ? CameraType.FIRST_PERSON : original;
 	}
 
 	@Inject(method = "getMaxZoom", at = @At("HEAD"), cancellable = true)
@@ -85,11 +60,6 @@ public abstract class CameraMixin {
 		if (NoCameraClipModule.isActive()) {
 			cir.setReturnValue(cameraDist);
 		}
-	}
-
-	@Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"))
-	private boolean circlor4jFreecamSmartCull(LocalPlayer player) {
-		return player.isSpectator() || FreecamModule.isActive();
 	}
 
 	@Unique

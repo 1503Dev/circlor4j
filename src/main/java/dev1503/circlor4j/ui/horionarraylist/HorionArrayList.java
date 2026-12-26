@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 
 /**
  * Faithful port of the Android Horion array list (from openhal4a). Rows are laid out per the

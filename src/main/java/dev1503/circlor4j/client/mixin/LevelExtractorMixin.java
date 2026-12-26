@@ -2,9 +2,8 @@ package dev1503.circlor4j.client.mixin;
 
 import dev1503.circlor4j.client.module.modules.FreecamModule;
 import dev1503.circlor4j.client.module.modules.NoCameraClipModule;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.extract.LevelExtractor;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.renderer.ScreenEffectRenderer;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,11 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * screen. Older versions used the player position, which both modules keep outside blocks. Skip
  * the overlay while either is active to restore the previous behaviour.
  */
-@Mixin(LevelExtractor.class)
+@Mixin(ScreenEffectRenderer.class)
 public abstract class LevelExtractorMixin {
 
 	@Inject(method = "getViewBlockingState", at = @At("HEAD"), cancellable = true)
-	private static void circlor4jFreecamBlockOverlay(LocalPlayer player, Frustum frustum, CallbackInfoReturnable<BlockState> cir) {
+	private static void circlor4jFreecamBlockOverlay(Player player, CallbackInfoReturnable<BlockState> cir) {
 		if (FreecamModule.isActive() || NoCameraClipModule.isActive()) {
 			cir.setReturnValue(null);
 		}

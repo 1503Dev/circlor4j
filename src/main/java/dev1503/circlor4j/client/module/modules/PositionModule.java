@@ -4,7 +4,7 @@ import dev1503.circlor4j.client.module.Module;
 import dev1503.circlor4j.client.module.ModuleCategory;
 import dev1503.circlor4j.ui.StatusManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 
 public class PositionModule extends Module {
@@ -17,7 +17,7 @@ public class PositionModule extends Module {
 	public static void render(GuiGraphicsExtractor graphics) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!StatusManager.getInstance().getBoolean(ID + "/enabled") || HideAllRendersModule.isActive()
-			|| mc.player == null || mc.gui.hud.isHidden()) {
+			|| mc.player == null || mc.options.hideGui) {
 			return;
 		}
 		BlockPos pos = mc.player.blockPosition();

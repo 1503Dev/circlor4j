@@ -21,39 +21,23 @@ public abstract class LocalPlayerMixin {
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void circlor4jNoFall(CallbackInfo ci) {
 		if (NoFallModule.isActive()) {
-			((LocalPlayer) (Object) this).fallDistance = 0.0;
+			((LocalPlayer) (Object) this).fallDistance = 0.0F;
 		}
 	}
 
-	// Both redirects hook a unique call in modifyInput rather than Vec2.scale with an ordinal:
-	// ViaFabricPlus redirects Vec2.scale(..., ordinal = 0) there too, and consuming that call
-	// first would shift every later ordinal (and make ours fail if it applies first).
-	@Redirect(method = "modifyInput", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
+	@Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
 	private boolean circlor4jNoSlowDownItemUse(LocalPlayer instance) {
-		if (NoSlowDownModule.isActive()) {
-			return false;
-		}
-		return instance.isUsingItem();
+		return !NoSlowDownModule.isActive() && instance.isUsingItem();
 	}
 
-	@Redirect(method = "modifyInput", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getAttributeValue(Lnet/minecraft/core/Holder;)D"))
-	private double circlor4jNoSlowDownSneak(LocalPlayer instance, Holder<Attribute> attribute) {
-		if (NoSlowDownModule.isActive()) {
-			return 1.0;
-		}
-		return instance.getAttributeValue(attribute);
+	@Inject(method = "isMovingSlowly", at = @At("RETURN"), cancellable = true)
+	private void circlor4jNoSlowDownSneak(CallbackInfoReturnable<Boolean> cir) {
+		if (NoSlowDownModule.isActive()) cir.setReturnValue(false);
 	}
 
-	@Inject(method = "sendChanges", at = @At("TAIL"))
+	@Inject(method = "sendPosition", at = @At("TAIL"))
 	private void circlor4jFlushCriticals(CallbackInfo ci) {
 		CriticalsModule.flushAtTickEnd((LocalPlayer) (Object) this);
-	}
-
-	@Inject(method = "isSlowDueToUsingItem", at = @At("RETURN"), cancellable = true)
-	private void circlor4jNoSlowDownSprint(CallbackInfoReturnable<Boolean> cir) {
-		if (NoSlowDownModule.isActive()) {
-			cir.setReturnValue(false);
-		}
 	}
 
 	@Inject(method = "aiStep", at = @At("HEAD"))
@@ -68,8 +52,8 @@ public abstract class LocalPlayerMixin {
 		if (JetpackModule.isActive()) {
 			return;
 		}
-		if (player.input.keyPresses.forward() || player.input.keyPresses.backward()
-			|| player.input.keyPresses.left() || player.input.keyPresses.right()) {
+		if (player.input.up || player.input.down
+			|| player.input.left || player.input.right) {
 			return;
 		}
 		player.setDeltaMovement(0.0, player.getDeltaMovement().y, 0.0);

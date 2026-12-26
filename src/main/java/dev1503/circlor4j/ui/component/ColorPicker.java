@@ -7,8 +7,8 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 
 /**
  * A colour picker row that opens a standalone popup window (coordinated by the ClickGuiScreen,
@@ -32,7 +32,7 @@ public class ColorPicker extends Component {
 	private static final int WIN_H = PAD + SQUARE + PAD + ALPHA_H + PAD + BUTTON_H + PAD;
 
 	private static final int HOVER_COLOR = 0x40FFFFFF;
-	private static final int WINDOW_BG_COLOR = 0xE0101010;
+	private static final int WINDOW_BG_COLOR = 0xFF101010;
 	private static final int WINDOW_BORDER_COLOR = 0xFF3A3A3A;
 	private static final int LABEL_COLOR = 0xFFAAAAAA;
 	private static final int CURSOR_DARK = 0xFF000000;
@@ -362,6 +362,10 @@ public class ColorPicker extends Component {
 		if (!this.windowOpen) {
 			return;
 		}
+		graphics.renderPopup(() -> this.renderWindowContents(graphics, font, mouseX, mouseY));
+	}
+
+	private void renderWindowContents(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		int winX = this.winX();
 		int winY = this.winY();
 		graphics.fill(winX, winY, winX + WIN_W, winY + WIN_H, WINDOW_BG_COLOR);

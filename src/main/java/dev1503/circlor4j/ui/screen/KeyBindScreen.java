@@ -3,17 +3,17 @@ package dev1503.circlor4j.ui.screen;
 import dev1503.circlor4j.i18n.I18n;
 import dev1503.circlor4j.ui.component.KeyBindPanel;
 import dev1503.circlor4j.ui.component.UiText;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.KeyEvent;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
  * Standalone full-screen keybind editor. The list itself is rendered by {@link KeyBindPanel};
  * this screen only adds the background and title, and returns to the previous screen on close.
  */
-public class KeyBindScreen extends Screen {
+public class KeyBindScreen extends dev1503.circlor4j.ui.compat.CompatScreen {
 	private static final int LIST_TOP = 48;
 
 	private static final int BODY_COLOR = 0xC0101010;
@@ -31,7 +31,7 @@ public class KeyBindScreen extends Screen {
 	@Override
 	public void onClose() {
 		if (this.returnScreen != null) {
-			this.minecraft.gui.setScreen(this.returnScreen);
+			this.minecraft.setScreen(this.returnScreen);
 		} else {
 			super.onClose();
 		}
@@ -77,7 +77,6 @@ public class KeyBindScreen extends Screen {
 		return false;
 	}
 
-	@Override
 	public boolean isInGameUi() {
 		return true;
 	}

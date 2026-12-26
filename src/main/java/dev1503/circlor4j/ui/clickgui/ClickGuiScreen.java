@@ -28,14 +28,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.CharacterEvent;
+import dev1503.circlor4j.ui.compat.KeyEvent;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-public class ClickGuiScreen extends Screen {
+public class ClickGuiScreen extends dev1503.circlor4j.ui.compat.CompatScreen {
 	private static final int TAB_TOP = 0;
 	private static final int TAB_HEIGHT = 14;
 	private static final int TAB_GAP = 0;
@@ -536,7 +536,7 @@ public class ClickGuiScreen extends Screen {
 	 * to the field, so module keybinds must not fire (the default Y bind would close this screen).
 	 */
 	public static boolean isBlockListInputFocused() {
-		if (Minecraft.getInstance().gui.screen() instanceof ClickGuiScreen screen) {
+		if (Minecraft.getInstance().screen instanceof ClickGuiScreen screen) {
 			return screen.activeBlockList != null && screen.activeBlockList.isInputActive();
 		}
 		return false;
@@ -672,7 +672,6 @@ public class ClickGuiScreen extends Screen {
 		return false;
 	}
 
-	@Override
 	public boolean isInGameUi() {
 		return true;
 	}

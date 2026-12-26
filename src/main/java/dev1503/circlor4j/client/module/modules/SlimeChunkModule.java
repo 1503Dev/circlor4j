@@ -20,15 +20,15 @@ public class SlimeChunkModule extends Module {
 	}
 
 	// Called once before collecting terrain draws, not once per block or section.
-	public static void beginTerrain() {
+	public static boolean beginTerrain() {
 		rendering = false;
 		if (!StatusManager.getInstance().getBoolean(ID + "/enabled") || HideAllRendersModule.isActive()) {
-			return;
+			return false;
 		}
 		Minecraft mc = Minecraft.getInstance();
 		var server = mc.getSingleplayerServer();
 		if (server == null || mc.level == null || mc.level.dimension() != Level.OVERWORLD) {
-			return;
+			return false;
 		}
 		long currentSeed = server.overworld().getSeed();
 		if (seed != currentSeed || CHUNKS.size() > 16384) {
@@ -36,6 +36,7 @@ public class SlimeChunkModule extends Module {
 			seed = currentSeed;
 		}
 		rendering = true;
+		return true;
 	}
 
 	public static boolean highlighted(int blockX, int blockZ) {
@@ -44,7 +45,7 @@ public class SlimeChunkModule extends Module {
 		}
 		int x = blockX >> 4;
 		int z = blockZ >> 4;
-		long key = ChunkPos.pack(x, z);
+		long key = ChunkPos.asLong(x, z);
 		byte cached = CHUNKS.get(key);
 		if (cached == 0) {
 			boolean slime = WorldgenRandom.seedSlimeChunk(x, z, seed, 987234911L).nextInt(10) == 0;

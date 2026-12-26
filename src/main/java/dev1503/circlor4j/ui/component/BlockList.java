@@ -6,12 +6,12 @@ import dev1503.circlor4j.ui.StatusManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.CharacterEvent;
+import dev1503.circlor4j.ui.compat.KeyEvent;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -43,7 +43,7 @@ public class BlockList extends Component {
 	private static final int ROW_TEXT_COLOR = 0xFFAAAAAA;
 	private static final int COUNT_COLOR = 0xFFFFFFFF;
 
-	private static final int WIN_BG_COLOR = 0xE0101010;
+	private static final int WIN_BG_COLOR = 0xFF101010;
 	private static final int WIN_BORDER_COLOR = 0xFF3A3A3A;
 	private static final int LABEL_COLOR = 0xFFAAAAAA;
 	private static final int FIELD_BG_COLOR = 0xFF222222;
@@ -133,22 +133,8 @@ public class BlockList extends Component {
 		return this.inputActive;
 	}
 
-	/**
-	 * Toggles the add-id field. Minecraft only feeds {@link net.minecraft.client.gui.screens.Screen#charTyped}
-	 * when SDL text input is running, and vanilla starts it from {@code EditBox#setFocused}; this is a
-	 * hand-drawn field outside of any vanilla widget, so it has to start/stop text input itself.
-	 */
 	private void setInputActive(boolean active) {
-		if (this.inputActive == active) {
-			return;
-		}
 		this.inputActive = active;
-		var textInput = Minecraft.getInstance().textInputManager();
-		if (active) {
-			textInput.startTextInput(this);
-		} else {
-			textInput.stopTextInput(this);
-		}
 	}
 
 	public boolean isContextMenuOpen() {
@@ -323,9 +309,9 @@ public class BlockList extends Component {
 			return;
 		}
 		String path = raw.contains(":") ? raw : "minecraft:" + raw;
-		Identifier id = Identifier.tryParse(path);
+		ResourceLocation id = ResourceLocation.tryParse(path);
 		if (id == null) {
-			id = Identifier.tryBuild("minecraft", raw);
+			id = ResourceLocation.tryBuild("minecraft", raw);
 		}
 		if (id == null) {
 			return;
@@ -392,6 +378,10 @@ public class BlockList extends Component {
 		if (!this.windowOpen) {
 			return;
 		}
+		graphics.renderPopup(() -> this.renderWindowContents(graphics, font, mouseX, mouseY));
+	}
+
+	private void renderWindowContents(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		int wx = this.winX();
 		int wy = this.winY();
 		int wh = winH();
@@ -452,7 +442,7 @@ public class BlockList extends Component {
 			this.renderBlockIcon(graphics, id, listLeft + 1, itemY + 1);
 			int textX = listLeft + ICON + 3;
 			int nameY = itemY + 2;
-			Block block = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(id));
+			Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(id));
 			String name = block != null ? block.getName().getString() : id;
 			String fittedName = UiText.fit(font, name, Math.max(0, listW - (ICON + 5)));
 			UiText.scaledText(graphics, font, fittedName, textX, nameY, enabled ? ITEM_NAME_COLOR : ITEM_ID_COLOR);
@@ -472,11 +462,11 @@ public class BlockList extends Component {
 	}
 
 	private void renderBlockIcon(GuiGraphicsExtractor graphics, String id, int x, int y) {
-		Identifier identifier = Identifier.tryParse(id);
+		ResourceLocation identifier = ResourceLocation.tryParse(id);
 		if (identifier == null) {
 			return;
 		}
-		Block block = BuiltInRegistries.BLOCK.getValue(identifier);
+		Block block = BuiltInRegistries.BLOCK.get(identifier);
 		if (block == null) {
 			return;
 		}

@@ -1,20 +1,11 @@
 package dev1503.circlor4j.client.render;
 
-import dev1503.circlor4j.client.mixin.EntityPortraitAccessor;
 import dev1503.circlor4j.client.module.modules.TargetHudModule;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.util.ARGB;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 public final class TargetHudRenderer {
@@ -22,8 +13,6 @@ public final class TargetHudRenderer {
 	private static final int HEIGHT = 44;
 	private static final int BAR_WIDTH = WIDTH - 51;
 
-	// GUI portraits are composited later, so keep the tint with the exact extracted frame.
-	private static final Map<EntityRenderState, Integer> PORTRAIT_TINTS = Collections.synchronizedMap(new WeakHashMap<>());
 	private static long lastFrame;
 	private static float followX;
 	private static float followY;
@@ -33,7 +22,7 @@ public final class TargetHudRenderer {
 
 	public static void render(GuiGraphicsExtractor graphics) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!TargetHudModule.isActive() || mc.player == null || mc.gui.hud.isHidden()) {
+		if (!TargetHudModule.isActive() || mc.player == null || mc.options.hideGui) {
 			lastFrame = 0;
 			return;
 		}
@@ -42,11 +31,10 @@ public final class TargetHudRenderer {
 			lastFrame = 0;
 			return;
 		}
-		Camera camera = mc.gameRenderer.mainCamera();
-		float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isEntityFrozen(target));
+		float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isEntityFrozen(target));
 		Vec3 center = target.getPosition(partialTick).add(0, target.getBbHeight() * 0.5, 0);
-		Vector4f clip = new Vector4f(center.subtract(camera.position()).toVector3f(), 1F);
-		clip.mul(camera.getViewRotationProjectionMatrix(new Matrix4f()));
+		Vector4f clip = TracerRenderer.project(center);
+		if (clip == null) return;
 		if (!clip.isFinite() || clip.w <= 0.0001F || Math.abs(clip.x) > clip.w || Math.abs(clip.y) > clip.w) {
 			lastFrame = 0;
 			return;
@@ -95,16 +83,13 @@ public final class TargetHudRenderer {
 		int inset = Math.round(6 * scale);
 		int end = Math.round(38 * scale);
 		float size = 28F * scale / Math.max(0.25F, Math.max(target.getBbHeight(), target.getBbWidth()));
-		EntityRenderState portrait = EntityPortraitAccessor.circlor4jPortrait(target);
-		if (alpha < 1F) {
-			// The portrait texture uses premultiplied alpha, including its RGB channels.
-			PORTRAIT_TINTS.put(portrait, ARGB.colorFromFloat(alpha, alpha, alpha, alpha));
-		}
-		EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x + inset, y + inset, x + end, y + end, size, 0F, 0.025F, portrait);
+		net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(
+			graphics.graphics(), x + inset, y + inset, x + end, y + end, Math.max(1, Math.round(size)), 0F,
+			x + (inset + end) * 0.5F, y + (inset + end) * 0.5F, target);
 	}
 
-	public static int portraitTint(EntityRenderState portrait, int original) {
-		return PORTRAIT_TINTS.getOrDefault(portrait, original);
+	private static int multiplyAlpha(int color, float alpha) {
+		return (color & 0xFFFFFF) | (Math.round((color >>> 24) * alpha) << 24);
 	}
 
 	private static void follow(float x, float y, int width, int height) {
@@ -131,25 +116,25 @@ public final class TargetHudRenderer {
 		float max = target.getMaxHealth();
 		float ratio = Math.clamp(health / Math.max(1, max), 0F, 1F);
 		int accent = ratio > 0.5F ? 0xFF54E6AE : ratio > 0.25F ? 0xFFFFBE55 : 0xFFFF606C;
-		accent = ARGB.multiplyAlpha(accent, alpha);
-		graphics.fill(0, 0, WIDTH, HEIGHT, ARGB.multiplyAlpha(0xDB101520, alpha));
+		accent = multiplyAlpha(accent, alpha);
+		graphics.fill(0, 0, WIDTH, HEIGHT, multiplyAlpha(0xDB101520, alpha));
 		graphics.fill(0, 0, 2, HEIGHT, accent);
-		graphics.fill(6, 6, 38, 38, ARGB.multiplyAlpha(0xFF262F40, alpha));
+		graphics.fill(6, 6, 38, 38, multiplyAlpha(0xFF262F40, alpha));
 
 		Font font = mc.font;
 		String distance = Math.round(mc.player.distanceTo(target) * 10) / 10F + "m";
 		int distanceX = left + BAR_WIDTH - font.width(distance);
 		String name = font.plainSubstrByWidth(target.getName().getString(), distanceX - left - 5);
-		graphics.text(font, name, left, 7, ARGB.multiplyAlpha(0xFFFFFFFF, alpha), false);
-		graphics.text(font, distance, distanceX, 7, ARGB.multiplyAlpha(0xFFB6C3D9, alpha), false);
+		graphics.text(font, name, left, 7, multiplyAlpha(0xFFFFFFFF, alpha), false);
+		graphics.text(font, distance, distanceX, 7, multiplyAlpha(0xFFB6C3D9, alpha), false);
 		String hp = (int) Math.ceil(health) + " / " + (int) Math.ceil(max) + " HP";
 		graphics.text(font, hp, left, 20, accent, false);
 		int absorption = (int) Math.ceil(target.getAbsorptionAmount());
 		if (absorption > 0) {
 			String bonus = "+" + absorption;
-			graphics.text(font, bonus, left + BAR_WIDTH - font.width(bonus), 20, ARGB.multiplyAlpha(0xFFFFD45E, alpha), false);
+			graphics.text(font, bonus, left + BAR_WIDTH - font.width(bonus), 20, multiplyAlpha(0xFFFFD45E, alpha), false);
 		}
-		graphics.fill(left, 33, left + BAR_WIDTH, 38, ARGB.multiplyAlpha(0xFF364156, alpha));
+		graphics.fill(left, 33, left + BAR_WIDTH, 38, multiplyAlpha(0xFF364156, alpha));
 		graphics.fill(left, 33, left + Math.round(BAR_WIDTH * ratio), 38, accent);
 	}
 }

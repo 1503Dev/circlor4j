@@ -41,7 +41,7 @@ public abstract class MinecraftClientMixin {
 	}
 
 	@Inject(method = "setLevel", at = @At("HEAD"))
-	private void circlor4jWorldChange(net.minecraft.client.multiplayer.ClientLevel level, CallbackInfo ci) {
+	private void circlor4jWorldChange(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.client.gui.screens.ReceivingLevelScreen.Reason reason, CallbackInfo ci) {
 		if (FreecamModule.isActive()) {
 			FreecamModule.disable();
 		}

@@ -1,8 +1,6 @@
 package dev1503.circlor4j.ui.component;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorType;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import dev1503.circlor4j.client.module.Module;
 import dev1503.circlor4j.client.module.ModuleCategory;
 import dev1503.circlor4j.client.module.ModuleManager;
@@ -11,8 +9,8 @@ import dev1503.circlor4j.ui.StatusManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 
 /**
  * A window holding one category's module toggles; each toggle may carry sub-rows
@@ -42,9 +40,6 @@ public class CategoryWindow {
 	private static final int SCROLLBAR_COLOR = 0xFF9A9A9A;
 	private static final int HEADER_TEXT_COLOR = 0xFFFFFFFF;
 
-	private static final CursorType RESIZE_NWSE = CursorType.createStandardCursor(
-		5, "resize_nwse", CursorTypes.RESIZE_ALL
-	);
 
 	private enum ResizeMode { NONE, RIGHT, BOTTOM, BOTTOM_RIGHT }
 
@@ -650,15 +645,6 @@ public class CategoryWindow {
 		graphics.pose().popMatrix();
 	}
 
-	private void requestResizeCursor(GuiGraphicsExtractor graphics, ResizeMode mode) {
-		CursorType cursor = switch (mode) {
-			case RIGHT -> CursorTypes.RESIZE_EW;
-			case BOTTOM -> CursorTypes.RESIZE_NS;
-			case BOTTOM_RIGHT -> RESIZE_NWSE;
-			case NONE -> CursorTypes.ARROW;
-		};
-		graphics.requestCursor(cursor);
-	}
 
 	public void render(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		int h = this.getHeight();
@@ -673,7 +659,6 @@ public class CategoryWindow {
 
 		ResizeMode hover = this.resizeMode != ResizeMode.NONE ? this.resizeMode : this.detectResize(mouseX, mouseY);
 		if (hover != ResizeMode.NONE) {
-			this.requestResizeCursor(graphics, hover);
 		}
 
 		if (this.collapsed) {

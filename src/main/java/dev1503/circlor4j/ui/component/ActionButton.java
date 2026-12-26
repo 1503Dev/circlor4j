@@ -2,8 +2,8 @@ package dev1503.circlor4j.ui.component;
 
 import dev1503.circlor4j.ui.StatusManager;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 
 /**
  * A button-style row that looks like a Toggle but has no on/off state. Clicking it fires a

@@ -30,8 +30,8 @@ public class ClickGuiModule extends Module {
 	@Override
 	public void onEnable() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.gui.screen() == null) {
-			mc.gui.setScreen(new ClickGuiScreen());
+		if (mc.screen == null) {
+			mc.setScreen(new ClickGuiScreen());
 		}
 	}
 
@@ -41,8 +41,8 @@ public class ClickGuiModule extends Module {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.gui.screen() instanceof ClickGuiScreen) {
-			mc.gui.setScreen(null);
+		if (mc.screen instanceof ClickGuiScreen) {
+			mc.setScreen(null);
 		}
 	}
 

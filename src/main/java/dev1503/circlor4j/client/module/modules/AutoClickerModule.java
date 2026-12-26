@@ -7,7 +7,6 @@ import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 
@@ -40,7 +39,7 @@ public class AutoClickerModule extends Module {
 	public void onTick() {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (player == null || mc.gameMode == null || mc.gui.screen() != null || mc.isPaused() || player.isSpectator()) {
+		if (player == null || mc.gameMode == null || mc.screen != null || mc.isPaused() || player.isSpectator()) {
 			return;
 		}
 		double cpsMin = Math.min(this.getCpsMin(), this.getCpsMax());
@@ -99,7 +98,7 @@ public class AutoClickerModule extends Module {
 				}
 			}
 		}
-		player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+		player.swing(InteractionHand.MAIN_HAND);
 	}
 
 	private void rightClick(Minecraft mc, LocalPlayer player) {
@@ -109,8 +108,8 @@ public class AutoClickerModule extends Module {
 			switch (mc.hitResult.getType()) {
 				case ENTITY -> {
 					EntityHitResult entityHit = (EntityHitResult) mc.hitResult;
-					if (player.isWithinEntityInteractionRange(entityHit.getEntity(), 0.0)) {
-						mc.gameMode.interact(player, entityHit.getEntity(), entityHit, hand);
+					if (player.canInteractWithEntity(entityHit.getEntity(), 0.0)) {
+						mc.gameMode.interactAt(player, entityHit.getEntity(), entityHit, hand);
 						usedTarget = true;
 					}
 				}
@@ -125,6 +124,6 @@ public class AutoClickerModule extends Module {
 		if (!usedTarget) {
 			mc.gameMode.useItem(player, hand);
 		}
-		player.swing(hand, SwingAnimation.DEFAULT, false);
+		player.swing(hand);
 	}
 }

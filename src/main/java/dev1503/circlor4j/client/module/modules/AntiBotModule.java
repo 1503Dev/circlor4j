@@ -227,8 +227,8 @@ public class AntiBotModule extends Module {
 		}
 		int matches = 0;
 		for (PlayerInfo info : connection.getOnlinePlayers()) {
-			if (Objects.equals(info.getProfile().name(), profile.name())
-				&& !Objects.equals(info.getProfile().id(), profile.id())) {
+			if (Objects.equals(info.getProfile().getName(), profile.getName())
+				&& !Objects.equals(info.getProfile().getId(), profile.getId())) {
 				matches++;
 			}
 		}
@@ -253,7 +253,7 @@ public class AntiBotModule extends Module {
 			return false;
 		}
 		for (PlayerInfo info : connection.getListedOnlinePlayers()) {
-			if (info.getProfile().id().equals(player.getUUID())) {
+			if (info.getProfile().getId().equals(player.getUUID())) {
 				return false;
 			}
 		}

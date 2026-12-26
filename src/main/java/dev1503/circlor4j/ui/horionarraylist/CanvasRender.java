@@ -1,7 +1,7 @@
 package dev1503.circlor4j.ui.horionarraylist;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 
 /**
  * A minimal canvas abstraction that mirrors the Android {@code Canvas} draw calls used by the

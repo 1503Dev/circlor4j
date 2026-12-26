@@ -15,24 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public abstract class AntiDebuffLocalPlayerMixin {
 
-	@Inject(method = "getEffectBlendFactor", at = @At("HEAD"), cancellable = true)
-	private void onGetEffectBlendFactor(Holder<MobEffect> effect, float partialTicks, CallbackInfoReturnable<Float> cir) {
-		LivingEntity self = (LivingEntity) (Object) this;
-		if (!(self instanceof LocalPlayer) || Minecraft.getInstance().player != self) {
-			return;
-		}
-		if (AntiDebuffModule.isActive() && (effect == MobEffects.NAUSEA || effect == MobEffects.DARKNESS)) {
-			cir.setReturnValue(0.0F);
-		}
-	}
-
 	@Inject(method = "hasEffect", at = @At("HEAD"), cancellable = true)
 	private void onHasEffect(Holder<MobEffect> effect, CallbackInfoReturnable<Boolean> cir) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (!(self instanceof LocalPlayer) || Minecraft.getInstance().player != self) {
 			return;
 		}
-		if (AntiDebuffModule.isActive() && effect == MobEffects.BLINDNESS) {
+		if (AntiDebuffModule.isActive() && (effect == MobEffects.BLINDNESS || effect == MobEffects.CONFUSION || effect == MobEffects.DARKNESS)) {
 			cir.setReturnValue(false);
 		}
 	}

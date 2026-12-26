@@ -9,10 +9,10 @@ import dev1503.circlor4j.ui.screen.SystemFilePicker;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.KeyEvent;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 
 /**
  * Embeddable keybind editor list. Renders the bind list with Add / Load / Save / Save As buttons
@@ -46,7 +46,7 @@ public class KeyBindPanel {
 	public KeyBindPanel(Screen host) {
 		this.host = host;
 		this.addButton = new TextButton(tr("ui.keybinds.add", "Add"), 0, 0, ADD_W, ADD_H,
-			() -> Minecraft.getInstance().gui.setScreen(new AddKeyBindDialog(this.host)));
+			() -> Minecraft.getInstance().setScreen(new AddKeyBindDialog(this.host)));
 		this.loadButton = new TextButton(tr("ui.keybinds.load", "Load"), 0, 0, FILE_W, FILE_H,
 			() -> SystemFilePicker.show(KeyBindManager.keybindsDir(), false, KeyBindManager::loadFrom));
 		this.saveButton = new TextButton(tr("ui.keybinds.save", "Save"), 0, 0, FILE_W, FILE_H,
@@ -148,7 +148,7 @@ public class KeyBindPanel {
 				if (index >= 0 && index < binds.size()) {
 					KeyBind bind = binds.get(index);
 					this.menu.add(tr("ui.keybinds.edit", "Edit"), () ->
-						Minecraft.getInstance().gui.setScreen(new AddKeyBindDialog(this.host, bind)));
+						Minecraft.getInstance().setScreen(new AddKeyBindDialog(this.host, bind)));
 					this.menu.add(tr("ui.keybinds.delete", "Delete"), () -> {
 						KeyBindManager.remove(bind);
 						KeyBindManager.saveDefault();

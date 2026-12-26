@@ -9,18 +9,18 @@ import dev1503.circlor4j.ui.component.ContextMenu;
 import dev1503.circlor4j.ui.component.TextButton;
 import dev1503.circlor4j.ui.component.UiText;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.CharacterEvent;
+import dev1503.circlor4j.ui.compat.KeyEvent;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
  * Modal dialog for adding a keybind: a key-capture box (listens for a key combination), a
  * function name text field, a mode dropdown (toggle/hold) and Add/Cancel buttons.
  */
-public class AddKeyBindDialog extends Screen {
+public class AddKeyBindDialog extends dev1503.circlor4j.ui.compat.CompatScreen {
 	private static final int DIALOG_W = 250;
 	private static final int DIALOG_H = 170;
 	private static final int LABEL_W = 62;
@@ -78,7 +78,7 @@ public class AddKeyBindDialog extends Screen {
 	 * typing a bound letter (the default Y bind, for instance) would open the ClickGUI.
 	 */
 	public static boolean isInputFocused() {
-		if (Minecraft.getInstance().gui.screen() instanceof AddKeyBindDialog dialog) {
+		if (Minecraft.getInstance().screen instanceof AddKeyBindDialog dialog) {
 			return dialog.capturing || dialog.functionFocused;
 		}
 		return false;
@@ -94,15 +94,12 @@ public class AddKeyBindDialog extends Screen {
 			return;
 		}
 		this.functionFocused = focused;
-		if (this.minecraft != null) {
-			this.minecraft.onTextInputFocusChange(this, focused);
-		}
 	}
 
 	@Override
 	public void onClose() {
 		if (this.returnScreen != null) {
-			this.minecraft.gui.setScreen(this.returnScreen);
+			this.minecraft.setScreen(this.returnScreen);
 		} else {
 			super.onClose();
 		}
@@ -215,7 +212,7 @@ public class AddKeyBindDialog extends Screen {
 			if (event.isEscape()) {
 				this.capturedKey = null;
 			} else {
-				this.capturedKey = InputConstants.getKey(event);
+				this.capturedKey = InputConstants.getKey(event.key(), event.scanCode());
 				this.capturedShift = event.hasShiftDown();
 				this.capturedCtrl = event.hasControlDown();
 				this.capturedAlt = event.hasAltDown();
@@ -350,7 +347,6 @@ public class AddKeyBindDialog extends Screen {
 		return false;
 	}
 
-	@Override
 	public boolean isInGameUi() {
 		return true;
 	}

@@ -26,7 +26,7 @@ public class DeathCoordsModule extends Module {
 		String coords = pos.getX() + " " + pos.getY() + " " + pos.getZ();
 		if (status.getBoolean(ID + "/print/enabled", false)) {
 			String label = I18n.t("module.death_coords.message", "Death coordinates");
-			mc.gui.hud.getChat().addClientSystemMessage(Component.literal(label + ": " + coords));
+			mc.gui.getChat().addMessage(Component.literal(label + ": " + coords));
 		}
 		if (status.getBoolean(ID + "/clipboard/enabled", true)) {
 			mc.keyboardHandler.setClipboard(coords);

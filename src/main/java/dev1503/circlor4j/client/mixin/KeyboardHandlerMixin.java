@@ -6,7 +6,7 @@ import dev1503.circlor4j.ui.clickgui.ClickGuiScreen;
 import dev1503.circlor4j.ui.screen.AddKeyBindDialog;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.input.KeyEvent;
+import dev1503.circlor4j.ui.compat.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,13 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KeyboardHandlerMixin {
 
 	@Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
-	private void circlor4jOnKeyPress(long handle, @KeyEvent.Action int action, KeyEvent event, CallbackInfo ci) {
+	private void circlor4jOnKeyPress(long handle, int keyCode, int scanCode, int action, int modifiers, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (handle != mc.getWindow().handle()) {
+		if (handle != mc.getWindow().getWindow()) {
 			return;
 		}
 
-		InputConstants.Key key = InputConstants.getKey(event);
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+		InputConstants.Key key = InputConstants.getKey(keyCode, scanCode);
 		if (!isTextInputFocused()
 			&& KeyBindManager.onKeyInput(key, event.hasShiftDown(), event.hasControlDown(), event.hasAltDown(), action)) {
 			ci.cancel();
