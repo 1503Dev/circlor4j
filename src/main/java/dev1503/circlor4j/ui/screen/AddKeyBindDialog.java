@@ -5,6 +5,7 @@ import dev1503.circlor4j.client.keybind.KeyBind;
 import dev1503.circlor4j.client.keybind.KeyBindManager;
 import dev1503.circlor4j.i18n.I18n;
 import dev1503.circlor4j.ui.component.Button;
+import dev1503.circlor4j.ui.component.ContextMenu;
 import dev1503.circlor4j.ui.component.TextButton;
 import dev1503.circlor4j.ui.component.UiText;
 import net.minecraft.client.Minecraft;
@@ -33,7 +34,6 @@ public class AddKeyBindDialog extends Screen {
 	private static final int BORDER_COLOR = 0xFF3A3A3A;
 	private static final int FIELD_COLOR = 0xFF222222;
 	private static final int FIELD_ACTIVE_COLOR = 0xFF3A6EA5;
-	private static final int HOVER_COLOR = 0x40FFFFFF;
 	private static final int TITLE_COLOR = 0xFFFFFFFF;
 	private static final int LABEL_COLOR = 0xFFAAAAAA;
 	private static final int VALUE_COLOR = 0xFFFFFFFF;
@@ -50,7 +50,7 @@ public class AddKeyBindDialog extends Screen {
 	private String function = "";
 	private boolean functionFocused;
 	private KeyBind.Mode mode = KeyBind.Mode.TOGGLE;
-	private boolean modeDropdownOpen;
+	private final ContextMenu modeMenu = new ContextMenu();
 
 	public AddKeyBindDialog(Screen returnScreen) {
 		this(returnScreen, null);
@@ -172,37 +172,28 @@ public class AddKeyBindDialog extends Screen {
 		int mx = (int) event.x();
 		int my = (int) event.y();
 
+		if (this.modeMenu.isOpen()) {
+			if (this.modeMenu.mouseClicked(event) || this.inMode(mx, my)) {
+				return true;
+			}
+		}
 		if (this.inCapture(mx, my)) {
 			this.capturing = true;
 			this.setFunctionFocus(false);
-			this.modeDropdownOpen = false;
 			return true;
 		}
 		if (this.inFunction(mx, my)) {
 			this.capturing = false;
 			this.setFunctionFocus(true);
-			this.modeDropdownOpen = false;
 			return true;
 		}
 		if (this.inMode(mx, my)) {
 			this.capturing = false;
 			this.setFunctionFocus(false);
-			this.modeDropdownOpen = !this.modeDropdownOpen;
+			this.modeMenu.add(tr("ui.keybinds.mode_toggle", "toggle"), () -> this.mode = KeyBind.Mode.TOGGLE);
+			this.modeMenu.add(tr("ui.keybinds.mode_hold", "hold"), () -> this.mode = KeyBind.Mode.HOLD);
+			this.modeMenu.open(mx, my, this.mode == KeyBind.Mode.TOGGLE ? 0 : 1);
 			return true;
-		}
-		if (this.modeDropdownOpen) {
-			int optionY = this.modeY() + FIELD_H;
-			if (this.inRect(mx, my, this.fieldX(), optionY, FIELD_W, FIELD_H)) {
-				this.mode = KeyBind.Mode.TOGGLE;
-				this.modeDropdownOpen = false;
-				return true;
-			}
-			if (this.inRect(mx, my, this.fieldX(), optionY + FIELD_H, FIELD_W, FIELD_H)) {
-				this.mode = KeyBind.Mode.HOLD;
-				this.modeDropdownOpen = false;
-				return true;
-			}
-			this.modeDropdownOpen = false;
 		}
 		if (this.addButton.mouseClicked(event)) {
 			return true;
@@ -216,6 +207,10 @@ public class AddKeyBindDialog extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (this.modeMenu.isOpen() && event.isEscape()) {
+			this.modeMenu.close();
+			return true;
+		}
 		if (this.capturing) {
 			if (event.isEscape()) {
 				this.capturedKey = null;
@@ -306,17 +301,7 @@ public class AddKeyBindDialog extends Screen {
 		this.drawField(graphics, this.fieldX(), this.functionY(), FIELD_W, funcText, this.functionFocused, mouseX, mouseY);
 
 		this.drawLabel(graphics, tr("ui.keybinds.mode", "Mode"), this.modeY());
-		this.drawField(graphics, this.fieldX(), this.modeY(), FIELD_W, this.mode.name().toLowerCase(), this.modeDropdownOpen, mouseX, mouseY);
-		if (this.modeDropdownOpen) {
-			int optionY = this.modeY() + FIELD_H;
-			graphics.fill(this.fieldX(), optionY, this.fieldX() + FIELD_W, optionY + 2 * FIELD_H, FIELD_COLOR);
-			graphics.outline(this.fieldX(), optionY, FIELD_W, 2 * FIELD_H, BORDER_COLOR);
-			String toggle = tr("ui.keybinds.mode_toggle", "toggle");
-			String hold = tr("ui.keybinds.mode_hold", "hold");
-			this.drawDropdownOption(graphics, toggle, this.fieldX(), optionY, mouseX, mouseY);
-			this.drawDropdownOption(graphics, hold, this.fieldX(), optionY + FIELD_H, mouseX, mouseY);
-		}
-
+		this.drawField(graphics, this.fieldX(), this.modeY(), FIELD_W, this.mode.name().toLowerCase(), this.modeMenu.isOpen(), mouseX, mouseY);
 		String confirmLabel = this.editTarget != null
 			? tr("ui.keybinds.save", "Save")
 			: tr("ui.keybinds.add", "Add");
@@ -325,6 +310,7 @@ public class AddKeyBindDialog extends Screen {
 		this.cancelButton.setPosition(this.cancelX(), this.buttonsY());
 		this.addButton.render(graphics, this.font, mouseX, mouseY);
 		this.cancelButton.render(graphics, this.font, mouseX, mouseY);
+		this.modeMenu.render(graphics, this.font, mouseX, mouseY);
 	}
 
 	private String comboName() {
@@ -352,12 +338,7 @@ public class AddKeyBindDialog extends Screen {
 		UiText.scaledText(graphics, this.font, text, x + 3, UiText.centerY(y, FIELD_H), VALUE_COLOR);
 	}
 
-	private void drawDropdownOption(GuiGraphicsExtractor graphics, String label, int x, int y, int mouseX, int mouseY) {
-		if (this.inRect(mouseX, mouseY, x, y, FIELD_W, FIELD_H)) {
-			graphics.fill(x, y, x + FIELD_W, y + FIELD_H, HOVER_COLOR);
-		}
-		UiText.scaledText(graphics, this.font, label, x + 3, UiText.centerY(y, FIELD_H), VALUE_COLOR);
-	}
+
 
 	private static String tr(String key, String fallback) {
 		String value = I18n.t(key);

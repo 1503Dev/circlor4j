@@ -9,19 +9,13 @@ import net.minecraft.client.Minecraft;
 /**
  * Toggles the ClickGUI screen. The screen's visibility is bound to "clickgui/enabled":
  * enabling the module opens the screen, disabling it (or pressing Esc) closes it.
- * The "Background" colour picker controls the screen's backdrop.
  */
 public class ClickGuiModule extends Module {
 	public static final String ID = "clickgui";
-	private static final String BACKGROUND = "background";
-
-	public static final int DEFAULT_BACKGROUND = 0x40000000;
-
 	private static boolean closing;
 
 	public ClickGuiModule(StatusManager status) {
-		super(status, ID, "ClickGUI", "Toggles the ClickGUI", ModuleCategory.CIRCLOR);
-		this.registerColor(BACKGROUND, "Background", DEFAULT_BACKGROUND);
+		super(status, ID, "ClickGUI", "Toggles the ClickGUI", ModuleCategory.MISC);
 	}
 
 	/** Whether the ClickGuiScreen is being removed right now (suppresses recursive close). */
@@ -52,7 +46,8 @@ public class ClickGuiModule extends Module {
 		}
 	}
 
-	public static int getBackgroundColor() {
-		return StatusManager.getInstance().getInt(ID + "/" + BACKGROUND + "/color", DEFAULT_BACKGROUND);
+	@Override
+	public boolean isShownInGui() {
+		return false;
 	}
 }

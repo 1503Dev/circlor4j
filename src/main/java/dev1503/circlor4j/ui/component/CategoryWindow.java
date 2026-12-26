@@ -6,7 +6,6 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import dev1503.circlor4j.client.module.Module;
 import dev1503.circlor4j.client.module.ModuleCategory;
 import dev1503.circlor4j.client.module.ModuleManager;
-import dev1503.circlor4j.client.module.modules.LanguageModule;
 import dev1503.circlor4j.i18n.I18n;
 import dev1503.circlor4j.ui.StatusManager;
 import java.util.ArrayList;
@@ -31,7 +30,6 @@ public class CategoryWindow {
 	private static final int BOTTOM_PADDING = 2;
 	private static final int CHILD_INDENT = 2;
 
-	public static final String KEYBINDS_ACTION_PATH = "keybinds/action";
 	private static final float BORDER_THICKNESS = 0.5F;
 	private static final int MIN_HEIGHT = HEADER_HEIGHT + ROW_HEIGHT + BOTTOM_PADDING;
 	private static final int DEFAULT_HEIGHT = (HEADER_HEIGHT + MAX_VISIBLE_ROWS * ROW_HEIGHT + BOTTOM_PADDING) * 2;
@@ -84,11 +82,6 @@ public class CategoryWindow {
 		this.category = category;
 		this.x = x;
 		this.y = y;
-		if (category == ModuleCategory.CIRCLOR) {
-			Dropdown language = this.createLanguageDropdown(status, x, y);
-			this.rootRows.add(language);
-			status.addWidget(language);
-		}
 		for (Module module : ModuleManager.byCategory(category)) {
 			if (!module.isShownInGui()) {
 				continue;
@@ -258,29 +251,6 @@ public class CategoryWindow {
 			}
 		}
 		return null;
-	}
-
-	private static String trIn(String lang, String key, String fallback) {
-		String value = I18n.tIn(lang, key);
-		return key.equals(value) ? fallback : value;
-	}
-
-	private Dropdown createLanguageDropdown(StatusManager status, int x, int y) {
-		String[] items = new String[LanguageModule.LANG_IDS.length];
-		for (int i = 0; i < items.length; i++) {
-			items[i] = trIn(LanguageModule.LANG_IDS[i], "language.name", LanguageModule.LANG_FALLBACKS[i]);
-		}
-		return new Dropdown(
-			status,
-			LanguageModule.OPTION_PATH,
-			tr("module.language.name", "Language"),
-			items,
-			LanguageModule.indexOfCurrentLanguage(),
-			x,
-			y,
-			WIDTH,
-			ROW_HEIGHT
-		);
 	}
 
 	private static String moduleDescription(String enabledPath) {

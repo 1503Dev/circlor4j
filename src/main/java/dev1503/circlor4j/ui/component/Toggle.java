@@ -15,6 +15,8 @@ import net.minecraft.client.input.MouseButtonEvent;
  * The frame around an expanded toggle is drawn by the owning CategoryWindow.
  */
 public class Toggle extends Component {
+	private static final int EXPAND_HINT_WIDTH = 1;
+	private static final int EXPAND_HINT_COLOR = 0x26FFFFFF;
 	public static final int HIGHLIGHT_COLOR = 0xFF2697F3;
 
 	private static final int HOVER_COLOR = 0x40FFFFFF;
@@ -127,7 +129,12 @@ public class Toggle extends Component {
 		} else if (this.checked) {
 			graphics.fill(this.x, this.y, this.x + this.width, this.y + this.height, ENABLED_BG_COLOR);
 		}
-		String text = UiText.fit(font, this.label, Math.max(0, this.width - 4));
+		int right = this.x + this.width;
+		int hintWidth = this.hasChildren() ? EXPAND_HINT_WIDTH : 0;
+		if (hintWidth > 0) {
+			graphics.fill(right - hintWidth, this.y, right, this.y + this.height, EXPAND_HINT_COLOR);
+		}
+		String text = UiText.fit(font, this.label, Math.max(0, this.width - 4 - hintWidth));
 		UiText.scaledText(graphics, font, text, this.x + 2, UiText.centerY(this.y, this.height), this.checked ? ENABLED_TEXT_COLOR : TEXT_COLOR);
 	}
 }

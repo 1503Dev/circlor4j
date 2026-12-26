@@ -1,7 +1,11 @@
 package dev1503.circlor4j.ui;
 
+import dev1503.circlor4j.client.config.ClientSettings;
 import dev1503.circlor4j.client.config.ModStorage;
+import dev1503.circlor4j.client.module.ModuleManager;
+import dev1503.circlor4j.client.module.modules.ClickGuiModule;
 import dev1503.circlor4j.ui.component.StatusWidget;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +26,8 @@ public final class StatusManager {
 	private final Map<String, Double> store = new HashMap<>();
 	private final List<StatusWidget> widgets = new ArrayList<>();
 	private Listener listener;
+	private Path activeFile;
+	private Map<String, Double> defaults = Map.of();
 
 	private StatusManager() {
 	}
@@ -59,16 +65,51 @@ public final class StatusManager {
 		this.store.put(path, value);
 	}
 
-	/** Loads the persisted store without notifying listeners. */
+	public Path activeFile() {
+		return this.activeFile != null ? this.activeFile : ModStorage.defaultStatusFile();
+	}
+
 	public void load() {
-		Map<String, Double> saved = ModStorage.loadStatus();
-		if (saved != null) {
-			this.store.putAll(saved);
+		this.defaults = Map.copyOf(this.store);
+		Path file = ClientSettings.selectedProfile();
+		if (!this.loadFrom(file) && !java.util.Objects.equals(file, ModStorage.defaultStatusFile())) {
+			this.loadFrom(ModStorage.defaultStatusFile());
 		}
 	}
 
+	public boolean loadFrom(Path file) {
+		Map<String, Double> saved = ModStorage.loadStatus(file);
+		if (saved == null || saved.keySet().stream().noneMatch(this.defaults::containsKey)) {
+			return false;
+		}
+		String gui = ClickGuiModule.ID + "/enabled";
+		double open = this.getDouble(gui);
+		this.store.clear();
+		this.store.putAll(this.defaults);
+		saved.forEach((key, value) -> {
+			if (!ClientSettings.isLegacySetting(key)) {
+				this.store.put(key, value);
+			}
+		});
+		this.store.put(gui, open);
+		this.activeFile = file;
+		ModuleManager.syncEnabledFromStatus();
+		return true;
+	}
+
+	public boolean saveAs(Path file) {
+		Map<String, Double> snapshot = new HashMap<>(this.store);
+		snapshot.put(ClickGuiModule.ID + "/enabled", 0.0);
+		if (!ModStorage.saveStatus(file, snapshot)) {
+			return false;
+		}
+		this.activeFile = file;
+		ClientSettings.rememberProfile(file);
+		return true;
+	}
+
 	public void save() {
-		ModStorage.saveStatus(new HashMap<>(this.store));
+		this.saveAs(this.activeFile());
 	}
 
 	public void trigger(String path) {

@@ -13,12 +13,15 @@ import dev1503.circlor4j.client.module.modules.ArraylistModule;
 import dev1503.circlor4j.client.module.modules.AutoTotemModule;
 import dev1503.circlor4j.client.module.modules.AutoSprintModule;
 import dev1503.circlor4j.client.module.modules.AirJumpModule;
+import dev1503.circlor4j.client.module.modules.AutoFloatModule;
 import dev1503.circlor4j.client.module.modules.AutoJumpModule;
 import dev1503.circlor4j.client.module.modules.ClickGuiModule;
 import dev1503.circlor4j.client.module.modules.CriticalsModule;
 import dev1503.circlor4j.client.module.modules.CrystalAuraModule;
+import dev1503.circlor4j.client.module.modules.DeathCoordsModule;
 import dev1503.circlor4j.client.module.modules.DerpModule;
 import dev1503.circlor4j.client.module.modules.EagleModule;
+import dev1503.circlor4j.client.module.modules.ElytraFlyModule;
 import dev1503.circlor4j.client.module.modules.EspModule;
 import dev1503.circlor4j.client.module.modules.FastStopModule;
 import dev1503.circlor4j.client.module.modules.FlyModule;
@@ -27,6 +30,7 @@ import dev1503.circlor4j.client.module.modules.LowFireModule;
 import dev1503.circlor4j.client.module.modules.NoHurtCamModule;
 import dev1503.circlor4j.client.module.modules.FreecamModule;
 import dev1503.circlor4j.client.module.modules.FreelookModule;
+import dev1503.circlor4j.client.module.modules.HitColorModule;
 import dev1503.circlor4j.client.module.modules.HitboxModule;
 import dev1503.circlor4j.client.module.modules.AntiPacketKickModule;
 import dev1503.circlor4j.client.module.modules.HighJumpModule;
@@ -36,7 +40,6 @@ import dev1503.circlor4j.client.module.modules.ItemTagModule;
 import dev1503.circlor4j.client.module.modules.JetpackModule;
 import dev1503.circlor4j.client.module.modules.NameTagModule;
 import dev1503.circlor4j.client.module.modules.KillAuraModule;
-import dev1503.circlor4j.client.module.modules.LanguageModule;
 import dev1503.circlor4j.client.module.modules.NoCameraClipModule;
 import dev1503.circlor4j.client.module.modules.NoClipModule;
 import dev1503.circlor4j.client.module.modules.NoFogModule;
@@ -44,23 +47,22 @@ import dev1503.circlor4j.client.module.modules.NoParticlesModule;
 import dev1503.circlor4j.client.module.modules.NoFallModule;
 import dev1503.circlor4j.client.module.modules.NoSlowDownModule;
 import dev1503.circlor4j.client.module.modules.NoWebModule;
+import dev1503.circlor4j.client.module.modules.PositionModule;
 import dev1503.circlor4j.client.module.modules.NukerModule;
 import dev1503.circlor4j.client.module.modules.NoJumpDelayModule;
 import dev1503.circlor4j.client.module.modules.ReachModule;
 import dev1503.circlor4j.client.module.modules.SafeWalkModule;
 import dev1503.circlor4j.client.module.modules.ScaffoldModule;
+import dev1503.circlor4j.client.module.modules.SlimeChunkModule;
 import dev1503.circlor4j.client.module.modules.SpeedModule;
 import dev1503.circlor4j.client.module.modules.TimerModule;
+import dev1503.circlor4j.client.module.modules.TargetHudModule;
+import dev1503.circlor4j.client.module.modules.TrajectoriesModule;
 import dev1503.circlor4j.client.module.modules.TracerModule;
 import dev1503.circlor4j.client.module.modules.TrueSightModule;
 import dev1503.circlor4j.client.module.modules.XrayModule;
 import dev1503.circlor4j.client.module.modules.ZoomModule;
 import dev1503.circlor4j.ui.StatusManager;
-import dev1503.circlor4j.ui.clickgui.ClickGuiScreen;
-import dev1503.circlor4j.ui.component.CategoryWindow;
-import dev1503.circlor4j.ui.screen.KeyBindScreen;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Client-side business initialisation, called by the Fabric entry point.
@@ -72,27 +74,12 @@ public final class Circlor4jClient {
 
 	public static void init() {
 		StatusManager status = StatusManager.getInstance();
-		status.setListener(new StatusManager.Listener() {
-			@Override
-			public void onValueChange(String path, double value) {
-				ModuleManager.applyStatus(path, value);
-			}
-
-			@Override
-			public void onActionTrigger(String path) {
-				if (CategoryWindow.KEYBINDS_ACTION_PATH.equals(path)) {
-					Minecraft mc = Minecraft.getInstance();
-					Screen current = mc.gui.screen();
-					mc.gui.setScreen(new KeyBindScreen(current));
-					if (current instanceof ClickGuiScreen) {
-						StatusManager.getInstance().setValue(ClickGuiModule.ID + "/enabled", 1.0);
-					}
-				}
-			}
-		});
+		status.setListener(ModuleManager::applyStatus);
 
 		ModuleManager.register(new ArraylistModule(status));
+		ModuleManager.register(new PositionModule(status));
 		ModuleManager.register(new AirJumpModule(status));
+		ModuleManager.register(new AutoFloatModule(status));
 		ModuleManager.register(new AutoJumpModule(status));
 		ModuleManager.register(new AntiDebuffModule(status));
 		ModuleManager.register(new AimBotModule(status));
@@ -106,14 +93,17 @@ public final class Circlor4jClient {
 		ModuleManager.register(new HideAllRendersModule(status));
 		ModuleManager.register(new CriticalsModule(status));
 		ModuleManager.register(new CrystalAuraModule(status));
+		ModuleManager.register(new DeathCoordsModule(status));
 		ModuleManager.register(new DerpModule(status));
 		ModuleManager.register(new EagleModule(status));
+		ModuleManager.register(new ElytraFlyModule(status));
 		ModuleManager.register(new EspModule(status));
 		ModuleManager.register(new FastStopModule(status));
 		ModuleManager.register(new FlyModule(status));
 		ModuleManager.register(new FreecamModule(status));
 		ModuleManager.register(new FreelookModule(status));
 		ModuleManager.register(new FullBrightModule(status));
+		ModuleManager.register(new HitColorModule(status));
 		ModuleManager.register(new HitboxModule(status));
 		ModuleManager.register(new HighJumpModule(status));
 		ModuleManager.register(new InventoryMoveModule(status));
@@ -121,7 +111,6 @@ public final class Circlor4jClient {
 		ModuleManager.register(new JetpackModule(status));
 		ModuleManager.register(new NameTagModule(status));
 		ModuleManager.register(new KillAuraModule(status));
-		ModuleManager.register(new LanguageModule(status));
 		ModuleManager.register(new LowFireModule(status));
 		ModuleManager.register(new NoHurtCamModule(status));
 		ModuleManager.register(new NoCameraClipModule(status));
@@ -136,8 +125,11 @@ public final class Circlor4jClient {
 		ModuleManager.register(new ReachModule(status));
 		ModuleManager.register(new ScaffoldModule(status));
 		ModuleManager.register(new SafeWalkModule(status));
+		ModuleManager.register(new SlimeChunkModule(status));
 		ModuleManager.register(new SpeedModule(status));
+		ModuleManager.register(new TargetHudModule(status));
 		ModuleManager.register(new TimerModule(status));
+		ModuleManager.register(new TrajectoriesModule(status));
 		ModuleManager.register(new TracerModule(status));
 		ModuleManager.register(new TrueSightModule(status));
 		ModuleManager.register(new XrayModule(status));

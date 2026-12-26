@@ -10,8 +10,8 @@ import net.minecraft.client.input.MouseButtonEvent;
  * hover highlight and centred text; no border. Subclasses implement {@link #onPress()}.
  */
 public abstract class Button {
-	protected static final int BG_COLOR = 0xFF222222;
-	protected static final int BG_HOVER = 0xFF3A6EA5;
+	protected static final int BG_COLOR = 0x80222222;
+	protected static final int BG_HOVER = 0x803A6EA5;
 	protected static final int TEXT_COLOR = 0xFFFFFFFF;
 
 	protected String label;

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev1503.circlor4j.client.keybind.KeyBindManager;
 import dev1503.circlor4j.ui.clickgui.ClickGuiScreen;
 import dev1503.circlor4j.ui.screen.AddKeyBindDialog;
-import dev1503.circlor4j.ui.screen.FilePickerScreen;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
@@ -33,7 +32,6 @@ public abstract class KeyboardHandlerMixin {
 	/** Whether one of the hand-drawn text fields currently owns raw key input. */
 	private static boolean isTextInputFocused() {
 		return AddKeyBindDialog.isInputFocused()
-			|| FilePickerScreen.isInputFocused()
 			|| ClickGuiScreen.isBlockListInputFocused();
 	}
 }

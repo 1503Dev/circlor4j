@@ -1,7 +1,9 @@
 package dev1503.circlor4j.client.mixin;
 
+import dev1503.circlor4j.client.module.modules.PositionModule;
 import dev1503.circlor4j.client.render.ItemTagRenderer;
 import dev1503.circlor4j.client.render.NameTagRenderer;
+import dev1503.circlor4j.client.render.TargetHudRenderer;
 import dev1503.circlor4j.client.render.TracerRenderer;
 import dev1503.circlor4j.ui.horionarraylist.HorionArrayList;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,6 +22,8 @@ public abstract class HudMixin {
 		TracerRenderer.render(graphics);
 		ItemTagRenderer.render(graphics);
 		NameTagRenderer.render(graphics);
+		TargetHudRenderer.render(graphics);
 		HorionArrayList.render(graphics);
+		PositionModule.render(graphics);
 	}
 }
