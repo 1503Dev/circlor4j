@@ -1,33 +1,20 @@
 package dev1503.circlor4j.client.mixin;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev1503.circlor4j.client.module.modules.NoFogModule;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.FogRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * NoFog: {@code GameRenderer.renderLevel()} binds the WORLD fog buffer (render-distance, water,
- * lava, blindness and darkness fog all end up here). Swapping the mode to NONE makes
- * {@link FogRenderer#getBuffer} return the empty buffer, so the shaders render without any fog.
- */
-@Mixin(GameRenderer.class)
+@Mixin(FogRenderer.class)
 public abstract class NoFogGameRendererMixin {
-
-	@ModifyArg(
-		method = "renderLevel",
-		at = @At(
-			value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/fog/FogRenderer;getBuffer(Lnet/minecraft/client/renderer/fog/FogRenderer$FogMode;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;",
-			ordinal = 0
-		),
-		index = 0
-	)
-	private FogRenderer.FogMode circlor4jNoFog(FogRenderer.FogMode mode) {
+	@Inject(method = "setupFog", at = @At("RETURN"))
+	private static void circlor4jNoFog(CallbackInfo ci) {
 		if (NoFogModule.isActive()) {
-			return FogRenderer.FogMode.NONE;
+			RenderSystem.setShaderFogStart(Float.MAX_VALUE - 1);
+			RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
 		}
-		return mode;
 	}
 }

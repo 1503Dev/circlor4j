@@ -8,8 +8,10 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 @Mixin(OverlayTexture.class)
 public abstract class HitColorOverlayMixin {
-	@ModifyConstant(method = "<init>", constant = @Constant(intValue = -1291911168))
+	@ModifyConstant(method = "<init>", constant = @Constant(intValue = -1308622593))
 	private int circlor4jDamageColor(int original) {
-		return HitColorModule.overlayColor();
+		int argb = HitColorModule.overlayColor();
+		if (argb == -1291911168) return original;
+		return (argb & 0xFF00FF00) | ((argb & 0xFF) << 16) | ((argb >>> 16) & 0xFF);
 	}
 }

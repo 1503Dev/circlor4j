@@ -1,9 +1,8 @@
 package dev1503.circlor4j.client.mixin;
 
 import dev1503.circlor4j.client.module.modules.EagleModule;
-import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.player.KeyboardInput;
-import net.minecraft.world.entity.player.Input;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,11 +21,11 @@ public abstract class EagleKeyboardInputMixin {
 			return;
 		}
 
-		Input keyPresses = clientInput().keyPresses;
-		boolean forward = keyPresses.forward();
-		boolean backward = keyPresses.backward();
-		boolean left = keyPresses.left();
-		boolean right = keyPresses.right();
+		Input keyPresses = clientInput();
+		boolean forward = keyPresses.up;
+		boolean backward = keyPresses.down;
+		boolean left = keyPresses.left;
+		boolean right = keyPresses.right;
 
 		boolean originalSneak = mc.options.keyShift.isDown();
 		boolean conditionsMet = EagleModule.conditionsMet(mc.player, originalSneak, forward, backward, left, right);
@@ -37,17 +36,12 @@ public abstract class EagleKeyboardInputMixin {
 
 		boolean newSneak = controlsSneak ? isActive : (originalSneak || isActive);
 
-		if (newSneak != keyPresses.shift()) {
-			clientInput().keyPresses = new Input(
-				forward, backward, left, right,
-				keyPresses.jump(), newSneak, keyPresses.sprint()
-			);
-		}
+		keyPresses.shiftKeyDown = newSneak;
 
 		EagleModule.updateSneakState(newSneak);
 	}
 
-	private ClientInput clientInput() {
-		return (ClientInput)(Object) this;
+	private Input clientInput() {
+		return (Input)(Object) this;
 	}
 }

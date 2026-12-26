@@ -9,11 +9,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -83,7 +82,7 @@ public class ScaffoldModule extends Module {
 		for (Map.Entry<String, Double> entry : entries.entrySet()) {
 			if (entry.getValue() < 1.0) continue;
 			String blockId = entry.getKey().substring(blocksPrefix().length());
-			Block block = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(blockId));
+			Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(blockId));
 			if (block != null) result.add(block);
 		}
 		return result;
@@ -188,7 +187,7 @@ public class ScaffoldModule extends Module {
 			double range = getPlaceRange();
 			for (int x = (int) (mc.player.getX() - range); x < mc.player.getX() + range; x++) {
 				for (int z = (int) (mc.player.getZ() - range); z < mc.player.getZ() + range; z++) {
-					for (int y = (int) Math.max(mc.level.getMinY(), mc.player.getY() - range); y < Math.min(mc.level.getHeight(), mc.player.getY() + range); y++) {
+					for (int y = (int) Math.max(mc.level.getMinBuildHeight(), mc.player.getY() - range); y < Math.min(mc.level.getMaxBuildHeight(), mc.player.getY() + range); y++) {
 						bp.set(x, y, z);
 						if (getPlaceSide(bp) == null) continue;
 						if (!canPlace(bp)) continue;
@@ -307,23 +306,23 @@ public class ScaffoldModule extends Module {
 			direction.getStepZ() * 0.5
 		);
 		BlockHitResult hitResult = new BlockHitResult(hitVec, direction.getOpposite(), adjacent, false);
-		int prevSlot = mc.player.getInventory().getSelectedSlot();
+		int prevSlot = mc.player.getInventory().selected;
 		boolean switched = false;
 		if (prevSlot != slot) {
-			mc.player.getInventory().setSelectedSlot(slot);
+			mc.player.getInventory().selected = slot;
 			mc.getConnection().send(new ServerboundSetCarriedItemPacket(slot));
 			switched = true;
 		}
 		if (isRotateEnabled()) {
 			float[] rotations = getRotations(hitVec);
-			mc.player.connection.send(new ServerboundMovePlayerPacket.Rot(rotations[0], rotations[1], mc.player.onGround(), mc.player.horizontalCollision));
+			mc.player.connection.send(new ServerboundMovePlayerPacket.Rot(rotations[0], rotations[1], mc.player.onGround()));
 		}
 		mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hitResult);
 		if (isSwingEnabled()) {
-			mc.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+			mc.player.swing(InteractionHand.MAIN_HAND);
 		}
 		if (switched) {
-			mc.player.getInventory().setSelectedSlot(prevSlot);
+			mc.player.getInventory().selected = prevSlot;
 			mc.getConnection().send(new ServerboundSetCarriedItemPacket(prevSlot));
 		}
 		return true;
@@ -378,7 +377,7 @@ public class ScaffoldModule extends Module {
 	}
 
 	private boolean isMoving(net.minecraft.client.player.LocalPlayer player) {
-		return player.input.keyPresses.forward() || player.input.keyPresses.backward() || player.input.keyPresses.left() || player.input.keyPresses.right();
+		return player.input.up || player.input.down || player.input.left || player.input.right;
 	}
 
 	private Vec3 getDirectionFromYaw(float yaw) {

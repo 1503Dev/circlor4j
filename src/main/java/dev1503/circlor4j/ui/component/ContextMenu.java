@@ -3,8 +3,8 @@ package dev1503.circlor4j.ui.component;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +19,7 @@ public class ContextMenu {
 	private static final int SELECTED_COLOR = 0xFF2697F3;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
 	private static final int HOVER_COLOR = 0x40FFFFFF;
-	private static final int BG_COLOR = 0xE8101010;
+	private static final int BG_COLOR = 0xFF101010;
 	private static final int BORDER_COLOR = 0xFF3A3A3A;
 
 	public final List<String> labels = new ArrayList<>();
@@ -97,6 +97,10 @@ public class ContextMenu {
 		if (!this.isOpen()) {
 			return;
 		}
+		graphics.renderPopup(() -> this.renderContents(graphics, font, mouseX, mouseY));
+	}
+
+	private void renderContents(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		int height = PAD * 2 + this.labels.size() * ITEM_H;
 		graphics.fill(this.x, this.y, this.x + this.width, this.y + height, BG_COLOR);
 		graphics.outline(this.x, this.y, this.width, height, BORDER_COLOR);

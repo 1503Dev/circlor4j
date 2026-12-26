@@ -19,8 +19,8 @@ public class AutoFloatModule extends Module {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (mc.isPaused() || player == null || !player.isAlive() || !player.isInWater() || player.isPassenger()
-			|| player.getAbilities().flying || player.isShiftKeyDown() || player.input.keyPresses.shift()
-			|| player.input.keyPresses.jump() || player.isSwimming()) {
+			|| player.getAbilities().flying || player.isShiftKeyDown() || player.input.shiftKeyDown
+			|| player.input.jumping || player.isSwimming()) {
 			return;
 		}
 		Vec3 velocity = player.getDeltaMovement();

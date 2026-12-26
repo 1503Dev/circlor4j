@@ -2,8 +2,8 @@ package dev1503.circlor4j.ui.component;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.MouseButtonEvent;
 
 /**
  * Base class for all clickable buttons in the mod UI. Renders a filled background with a

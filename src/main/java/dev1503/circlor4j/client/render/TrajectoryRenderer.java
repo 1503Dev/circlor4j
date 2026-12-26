@@ -1,14 +1,11 @@
 package dev1503.circlor4j.client.render;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev1503.circlor4j.client.module.modules.TrajectoriesModule;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.FluidTags;
@@ -52,7 +49,7 @@ public final class TrajectoryRenderer {
 		return stack.is(Items.EXPERIENCE_BOTTLE) ? new Shot(0.7, 0.07, 0.8, false, false, -20) : null;
 	}
 
-	public static void render(SubmitNodeCollector collector, Vec3 camera) {
+	public static void render(VertexConsumer vertices, Vec3 camera) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		if (!TrajectoriesModule.isActive() || player == null || !player.isAlive() || player.isSpectator()) {
@@ -65,7 +62,7 @@ public final class TrajectoryRenderer {
 		if (shot == null) {
 			return;
 		}
-		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+		float partial = mc.getTimer().getGameTimeDeltaPartialTick(true);
 		Vec3 pos = player.getEyePosition(partial).add(0, -0.1, 0);
 		Vec3 look = player.getViewVector(partial);
 		double vertical = -Math.sin(Math.toRadians(player.getViewXRot(partial) + shot.offset));
@@ -83,7 +80,7 @@ public final class TrajectoryRenderer {
 		HitResult impact = null;
 		for (int tick = 0; tick < 160; tick++) {
 			BlockPos block = BlockPos.containing(pos);
-			if (block.getY() < mc.level.getMinY() || !mc.level.hasChunkAt(block)) {
+			if (block.getY() < mc.level.getMinBuildHeight() || !mc.level.hasChunkAt(block)) {
 				break;
 			}
 			boolean water = mc.level.getFluidState(block).is(FluidTags.WATER);
@@ -92,7 +89,7 @@ public final class TrajectoryRenderer {
 				velocity = velocity.add(0, -shot.gravity, 0).scale(water ? shot.waterDrag : 0.99);
 			}
 			Vec3 end = pos.add(velocity);
-			var wall = mc.level.clipIncludingBorder(new ClipContext(pos, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+			var wall = mc.level.clip(new ClipContext(pos, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 			if (wall.getType() != HitResult.Type.MISS) {
 				impact = wall;
 				end = wall.getLocation();
@@ -119,16 +116,14 @@ public final class TrajectoryRenderer {
 		}
 		int marker = impact == null ? 0 : impact.getType() == HitResult.Type.ENTITY ? 0xFFFF5656 : 0xFFFFD45E;
 		Vec3 point = impact == null ? null : impact.getLocation().subtract(camera);
-		collector.submitCustomGeometry(new PoseStack(), RenderTypes.lines(), (pose, vertices) -> {
-			for (int i = 1; i < path.size(); i++) {
-				line(vertices, path.get(i - 1), path.get(i), 0xFF55DDFF);
-			}
-			if (point != null) {
-				line(vertices, point.add(-0.15, 0, 0), point.add(0.15, 0, 0), marker);
-				line(vertices, point.add(0, -0.15, 0), point.add(0, 0.15, 0), marker);
-				line(vertices, point.add(0, 0, -0.15), point.add(0, 0, 0.15), marker);
-			}
-		});
+		for (int i = 1; i < path.size(); i++) {
+			line(vertices, path.get(i - 1), path.get(i), 0xFF55DDFF);
+		}
+		if (point != null) {
+			line(vertices, point.add(-0.15, 0, 0), point.add(0.15, 0, 0), marker);
+			line(vertices, point.add(0, -0.15, 0), point.add(0, 0.15, 0), marker);
+			line(vertices, point.add(0, 0, -0.15), point.add(0, 0, 0.15), marker);
+		}
 	}
 
 	private static void line(VertexConsumer vertices, Vec3 a, Vec3 b, int color) {
@@ -142,6 +137,6 @@ public final class TrajectoryRenderer {
 
 	private static void vertex(VertexConsumer vertices, Vec3 pos, Vec3 normal, int color) {
 		vertices.addVertex((float) pos.x, (float) pos.y, (float) pos.z).setColor(color)
-			.setNormal((float) normal.x, (float) normal.y, (float) normal.z).setLineWidth(2F);
+			.setNormal((float) normal.x, (float) normal.y, (float) normal.z);
 	}
 }

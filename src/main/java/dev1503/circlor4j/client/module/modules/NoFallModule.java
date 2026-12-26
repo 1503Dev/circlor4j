@@ -25,7 +25,7 @@ public class NoFallModule extends Module {
 			return;
 		}
 		if (player.getDeltaMovement().y() < -0.5) {
-			player.connection.send(new ServerboundMovePlayerPacket.StatusOnly(true, player.horizontalCollision));
+			player.connection.send(new ServerboundMovePlayerPacket.StatusOnly(true));
 		}
 	}
 

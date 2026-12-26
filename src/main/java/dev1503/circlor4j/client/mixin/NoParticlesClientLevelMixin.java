@@ -21,8 +21,8 @@ public abstract class NoParticlesClientLevelMixin {
 		}
 	}
 
-	@Inject(method = "addParticle(Lnet/minecraft/core/particles/ParticleOptions;ZZDDDDDD)V", at = @At("HEAD"), cancellable = true)
-	private void cancelParticleWithFlags(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z, double xd, double yd, double zd, CallbackInfo ci) {
+	@Inject(method = "addParticle(Lnet/minecraft/core/particles/ParticleOptions;ZDDDDDD)V", at = @At("HEAD"), cancellable = true)
+	private void cancelParticleWithFlags(ParticleOptions particle, boolean overrideLimiter, double x, double y, double z, double xd, double yd, double zd, CallbackInfo ci) {
 		if (NoParticlesModule.isActive()) {
 			ci.cancel();
 		}
@@ -49,10 +49,4 @@ public abstract class NoParticlesClientLevelMixin {
 		}
 	}
 
-	@Inject(method = "addBreakingBlockEffects", at = @At("HEAD"), cancellable = true)
-	private void cancelBreakingBlockEffect(BlockPos pos, Direction direction, boolean isPrecise, CallbackInfo ci) {
-		if (NoParticlesModule.isActive()) {
-			ci.cancel();
-		}
-	}
 }

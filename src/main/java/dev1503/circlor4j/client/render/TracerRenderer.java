@@ -3,9 +3,8 @@ package dev1503.circlor4j.client.render;
 import dev1503.circlor4j.client.module.modules.AntiBotModule;
 import dev1503.circlor4j.client.module.modules.TracerModule;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev1503.circlor4j.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -27,10 +26,10 @@ public final class TracerRenderer {
 	private TracerRenderer() {
 	}
 
-	public static void capture(CameraRenderState camera) {
-		cameraPos = camera.pos;
-		viewRotation = camera.viewRotationMatrix;
-		projection = camera.projectionMatrix;
+	public static void capture(Vec3 position, Matrix4f view, Matrix4f projectionMatrix) {
+		cameraPos = position;
+		viewRotation = new Matrix4f(view);
+		projection = new Matrix4f(projectionMatrix);
 	}
 
 	public static void render(GuiGraphicsExtractor graphics) {
@@ -87,7 +86,8 @@ public final class TracerRenderer {
 		}
 	}
 
-	private static Vec3 worldToScreen(Vec3 world, int screenWidth, int screenHeight) {
+	public static Vector4f project(Vec3 world) {
+		if (cameraPos == null || viewRotation == null || projection == null) return null;
 		Vector4f p = new Vector4f(
 			(float) (world.x - cameraPos.x),
 			(float) (world.y - cameraPos.y),
@@ -96,7 +96,12 @@ public final class TracerRenderer {
 		);
 		p.mul(viewRotation);
 		p.mul(projection);
-		if (p.w <= 0.0001F) {
+		return p;
+	}
+
+	private static Vec3 worldToScreen(Vec3 world, int screenWidth, int screenHeight) {
+		Vector4f p = project(world);
+		if (p == null || p.w <= 0.0001F) {
 			return null;
 		}
 		float ndcX = p.x / p.w;

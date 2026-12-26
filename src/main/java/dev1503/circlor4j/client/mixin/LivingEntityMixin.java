@@ -16,16 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
 
-	@Inject(method = "updateFallFlyingMovement", at = @At("RETURN"), cancellable = true)
-	private void circlor4jLevelFlight(Vec3 previous, CallbackInfoReturnable<Vec3> cir) {
-		if (!ElytraFlyModule.isActive() || (Object) this != Minecraft.getInstance().player) {
-			return;
+	@org.spongepowered.asm.mixin.injection.ModifyArg(method = "travel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V", ordinal = 2), index = 1)
+	private Vec3 circlor4jLevelFlight(Vec3 movement) {
+		if (ElytraFlyModule.isActive() && (Object) this == Minecraft.getInstance().player) {
+			LivingEntity self = (LivingEntity)(Object)this;
+			movement = new Vec3(movement.x, 0, movement.z);
+			self.setDeltaMovement(movement);
 		}
-		// Keep vanilla steering and collision handling, but retain horizontal momentum and altitude.
-		Vec3 next = cir.getReturnValue();
-		double speed = next.horizontalDistance();
-		double factor = speed > 1.0E-6 ? previous.horizontalDistance() / speed : 1.0;
-		cir.setReturnValue(new Vec3(next.x * factor, 0, next.z * factor));
+		return movement;
 	}
 
 	/** HighJump Velocity: after a jump, add extra upward momentum scaled by the height slider. */

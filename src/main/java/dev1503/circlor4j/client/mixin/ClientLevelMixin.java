@@ -31,7 +31,7 @@ public abstract class ClientLevelMixin {
 
 		BlockPos center = mc.player.blockPosition();
 		int r = 16;
-		RandomSource random = RandomSource.createThreadLocalInstance();
+		RandomSource random = RandomSource.createNewThreadLocalInstance();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		Block[] targets = {Blocks.BARRIER, Blocks.STRUCTURE_VOID, Blocks.LIGHT};
 

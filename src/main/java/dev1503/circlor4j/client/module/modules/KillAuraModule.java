@@ -10,14 +10,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -109,7 +108,7 @@ public class KillAuraModule extends Module {
 		} else {
 			minecraft.gameMode.attack(player, targets.get(0));
 		}
-		player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+		player.swing(InteractionHand.MAIN_HAND);
 	}
 
 	/** All eligible living entities within reach, nearest first. */

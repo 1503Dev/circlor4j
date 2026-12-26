@@ -22,7 +22,7 @@ public abstract class ClientPacketListenerMixin {
 	private void circlor4jAntiKnockback(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
 		if (AntiKnockbackModule.isActive()
 			&& Minecraft.getInstance().player != null
-			&& packet.id() == Minecraft.getInstance().player.getId()) {
+			&& packet.getId() == Minecraft.getInstance().player.getId()) {
 			ci.cancel();
 		}
 	}

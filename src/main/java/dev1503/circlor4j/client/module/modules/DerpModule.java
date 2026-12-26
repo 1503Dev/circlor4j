@@ -30,7 +30,7 @@ public class DerpModule extends Module {
 		}
 
 		mc.player.connection.send(new ServerboundMovePlayerPacket.Rot(
-			currentYaw, mc.player.getXRot(), mc.player.onGround(), mc.player.horizontalCollision
+			currentYaw, mc.player.getXRot(), mc.player.onGround()
 		));
 	}
 }

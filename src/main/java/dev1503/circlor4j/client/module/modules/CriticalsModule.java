@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,7 +43,7 @@ public class CriticalsModule extends Module {
 	 * and must not be sent yet (it will be flushed right after the spoofed move packet).
 	 */
 	public static boolean interceptAttack(Packet<?> packet) {
-		if (!(packet instanceof ServerboundAttackPacket)) {
+		if (!(packet instanceof ServerboundInteractPacket interact) || !isAttack(interact)) {
 			return false;
 		}
 		LocalPlayer player = Minecraft.getInstance().player;
@@ -95,6 +95,16 @@ public class CriticalsModule extends Module {
 		player.connection.send(fakeFallPacket(player));
 	}
 
+	private static boolean isAttack(ServerboundInteractPacket packet) {
+		boolean[] attack = {false};
+		packet.dispatch(new ServerboundInteractPacket.Handler() {
+			public void onInteraction(net.minecraft.world.InteractionHand hand) {}
+			public void onInteraction(net.minecraft.world.InteractionHand hand, Vec3 pos) {}
+			public void onAttack() { attack[0] = true; }
+		});
+		return attack[0];
+	}
+
 	private static boolean isPending(LocalPlayer player) {
 		return pendingAttack != null && player != null && player.connection != null;
 	}
@@ -103,7 +113,7 @@ public class CriticalsModule extends Module {
 		Vec3 pos = player.position();
 		Vec3 fallPos = new Vec3(pos.x, pos.y - FALL_OFFSET, pos.z);
 		return new ServerboundMovePlayerPacket.PosRot(
-			fallPos, player.getYRot(), player.getXRot(), false, player.horizontalCollision
+			fallPos.x, fallPos.y, fallPos.z, player.getYRot(), player.getXRot(), false
 		);
 	}
 

@@ -138,7 +138,7 @@ public class EagleModule extends Module {
 		float edgeDistance = getCurrentEdgeDistance();
 
 		BlockPos below = BlockPos.containing(pos.x, pos.y - 0.1, pos.z);
-		if (!player.level().getBlockState(below).isSolidRender()) {
+		if (!player.level().getBlockState(below).isSolidRender(player.level(), below)) {
 			return true;
 		}
 
@@ -174,10 +174,10 @@ public class EagleModule extends Module {
 		double probeX = pos.x + dx * (distToBoundary + 0.05);
 		double probeZ = pos.z + dz * (distToBoundary + 0.05);
 		BlockPos ahead = BlockPos.containing(probeX, pos.y - 0.1, probeZ);
-		if (player.level().getBlockState(ahead).isSolidRender()) {
+		if (player.level().getBlockState(ahead).isSolidRender(player.level(), ahead)) {
 			return false;
 		}
-		return !player.level().getBlockState(ahead.below()).isSolidRender();
+		return !player.level().getBlockState(ahead.below()).isSolidRender(player.level(), ahead.below());
 	}
 
 	public static void updateSneakCapture(boolean originalSneak, boolean active) {
