@@ -9,7 +9,7 @@ public enum ModuleCategory {
 	RENDER("Render"),
 	PLAYER("Player"),
 	MISC("Misc"),
-	CIRCLOR("Circlor");
+	HUD("HUD");
 
 	private final String displayName;
 

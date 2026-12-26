@@ -38,7 +38,7 @@ public class ArraylistModule extends Module {
 	public static final int DEFAULT_BACKGROUND = 0x9A000000;
 
 	public ArraylistModule(StatusManager status) {
-		super(status, ID, "Arraylist", "Shows enabled modules on screen", ModuleCategory.CIRCLOR);
+		super(status, ID, "Arraylist", "Shows enabled modules on screen", ModuleCategory.HUD);
 		status.setValueOnly(ID + "/enabled", 1.0);
 		this.registerDropdown(COLOR, "Color", new String[] {"Rainbow", "Categorized", "Custom"}, new String[] {
 			"module.arraylist.color.rainbow.name",

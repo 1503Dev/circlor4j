@@ -2,8 +2,10 @@ package dev1503.circlor4j.client.mixin;
 
 import dev1503.circlor4j.client.module.modules.AntiBotModule;
 import dev1503.circlor4j.client.module.modules.AntiKnockbackModule;
+import dev1503.circlor4j.client.module.modules.DeathCoordsModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -22,6 +24,15 @@ public abstract class ClientPacketListenerMixin {
 			&& Minecraft.getInstance().player != null
 			&& packet.id() == Minecraft.getInstance().player.getId()) {
 			ci.cancel();
+		}
+	}
+
+	@Inject(method = "handlePlayerCombatKill", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/player/LocalPlayer;shouldShowDeathScreen()Z"))
+	private void circlor4jDeathCoords(ClientboundPlayerCombatKillPacket packet, CallbackInfo ci) {
+		var player = Minecraft.getInstance().player;
+		if (player != null && player.getId() == packet.playerId()) {
+			DeathCoordsModule.record(player.blockPosition());
 		}
 	}
 

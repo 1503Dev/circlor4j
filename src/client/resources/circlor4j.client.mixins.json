@@ -8,7 +8,13 @@
 		"ClientPacketListenerMixin",
 		"EntityRenderDispatcherMixin",
 		"HudMixin",
+		"HitColorOverlayMixin",
+		"HitColorGameRendererMixin",
+		"EntityPortraitAccessor",
+		"TargetHudPortraitMixin",
 		"LevelRendererMixin",
+		"SlimeChunkSectionMixin",
+		"SlimeChunkShaderMixin",
 		"MultiPlayerGameModeMixin",
 		"RenderTypeAccessor"
 	],

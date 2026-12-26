@@ -5,7 +5,7 @@ import dev1503.circlor4j.client.keybind.KeyBind;
 import dev1503.circlor4j.client.keybind.KeyBindManager;
 import dev1503.circlor4j.i18n.I18n;
 import dev1503.circlor4j.ui.screen.AddKeyBindDialog;
-import dev1503.circlor4j.ui.screen.FilePickerScreen;
+import dev1503.circlor4j.ui.screen.SystemFilePicker;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -25,9 +25,6 @@ public class KeyBindPanel {
 	private static final int ROW_HEIGHT = 24;
 	private static final int MAX_CONTENT_WIDTH = 360;
 
-	private static final int MENU_W = 90;
-	private static final int MENU_ROW_H = 14;
-
 	private static final int ADD_W = 90;
 	private static final int ADD_H = 14;
 	private static final int FILE_W = 64;
@@ -44,20 +41,18 @@ public class KeyBindPanel {
 	private final Button saveButton;
 	private final Button saveAsButton;
 	private int scroll;
-	private KeyBind contextBind;
-	private int contextMenuX;
-	private int contextMenuY;
+	private final ContextMenu menu = new ContextMenu();
 
 	public KeyBindPanel(Screen host) {
 		this.host = host;
 		this.addButton = new TextButton(tr("ui.keybinds.add", "Add"), 0, 0, ADD_W, ADD_H,
 			() -> Minecraft.getInstance().gui.setScreen(new AddKeyBindDialog(this.host)));
 		this.loadButton = new TextButton(tr("ui.keybinds.load", "Load"), 0, 0, FILE_W, FILE_H,
-			() -> Minecraft.getInstance().gui.setScreen(new FilePickerScreen(this.host, FilePickerScreen.Mode.LOAD)));
+			() -> SystemFilePicker.show(KeyBindManager.keybindsDir(), false, KeyBindManager::loadFrom));
 		this.saveButton = new TextButton(tr("ui.keybinds.save", "Save"), 0, 0, FILE_W, FILE_H,
 			KeyBindManager::saveDefault);
 		this.saveAsButton = new TextButton(tr("ui.keybinds.save_as", "Save As"), 0, 0, FILE_W, FILE_H,
-			() -> Minecraft.getInstance().gui.setScreen(new FilePickerScreen(this.host, FilePickerScreen.Mode.SAVE)));
+			() -> SystemFilePicker.show(KeyBindManager.keybindsDir().resolve("default.json"), true, KeyBindManager::saveTo));
 	}
 
 	// ---- geometry ----
@@ -106,12 +101,8 @@ public class KeyBindPanel {
 		return this.filesStartX(width) + 2 * (FILE_W + BTN_GAP);
 	}
 
-	private int contextMenuX(int width) {
-		return Math.max(2, Math.min(this.contextMenuX, width - MENU_W - 2));
-	}
-
-	private int contextMenuY(int height) {
-		return Math.max(2, Math.min(this.contextMenuY, height - 2 * MENU_ROW_H - 2));
+	public void closeMenu() {
+		this.menu.close();
 	}
 
 	private int rowAt(int my, int listTop) {
@@ -129,27 +120,12 @@ public class KeyBindPanel {
 	public boolean mouseClicked(MouseButtonEvent event, int width, int height, int listTop) {
 		int mx = (int) event.x();
 		int my = (int) event.y();
-		if (this.contextBind != null) {
-			int menuX = this.contextMenuX(width);
-			int menuY = this.contextMenuY(height);
+		if (this.menu.isOpen()) {
 			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-				if (mx >= menuX && mx < menuX + MENU_W) {
-					if (my >= menuY && my < menuY + MENU_ROW_H) {
-						Minecraft.getInstance().gui.setScreen(new AddKeyBindDialog(this.host, this.contextBind));
-						this.contextBind = null;
-						return true;
-					}
-					if (my >= menuY + MENU_ROW_H && my < menuY + 2 * MENU_ROW_H) {
-						KeyBindManager.remove(this.contextBind);
-						KeyBindManager.saveDefault();
-						this.contextBind = null;
-						return true;
-					}
-				}
-				this.contextBind = null;
+				this.menu.mouseClicked(event);
 				return true;
 			}
-			this.contextBind = null;
+			this.menu.close();
 		}
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			this.layoutButtons(width, height);
@@ -166,13 +142,18 @@ public class KeyBindPanel {
 				return true;
 			}
 		} else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
-			if (mx >= this.contentLeft(width) + SIDE && mx < this.contentRight(width) - SIDE) {
+			if (my >= listTop && my < this.fileY(height) - 4 && mx >= this.contentLeft(width) + SIDE && mx < this.contentRight(width) - SIDE) {
 				List<KeyBind> binds = KeyBindManager.all();
 				int index = this.scroll + this.rowAt(my, listTop);
 				if (index >= 0 && index < binds.size()) {
-					this.contextBind = binds.get(index);
-					this.contextMenuX = mx;
-					this.contextMenuY = my;
+					KeyBind bind = binds.get(index);
+					this.menu.add(tr("ui.keybinds.edit", "Edit"), () ->
+						Minecraft.getInstance().gui.setScreen(new AddKeyBindDialog(this.host, bind)));
+					this.menu.add(tr("ui.keybinds.delete", "Delete"), () -> {
+						KeyBindManager.remove(bind);
+						KeyBindManager.saveDefault();
+					});
+					this.menu.open(mx, my);
 					return true;
 				}
 			}
@@ -190,8 +171,8 @@ public class KeyBindPanel {
 	}
 
 	public boolean keyPressed(KeyEvent event) {
-		if (this.contextBind != null && event.isEscape()) {
-			this.contextBind = null;
+		if (this.menu.isOpen() && event.isEscape()) {
+			this.menu.close();
 			return true;
 		}
 		return false;
@@ -225,16 +206,7 @@ public class KeyBindPanel {
 		this.saveButton.render(graphics, font, mouseX, mouseY);
 		this.saveAsButton.render(graphics, font, mouseX, mouseY);
 
-		if (this.contextBind != null) {
-			int menuX = this.contextMenuX(width);
-			int menuY = this.contextMenuY(height);
-			graphics.fill(menuX, menuY, menuX + MENU_W, menuY + 2 * MENU_ROW_H, 0xE0101010);
-			graphics.outline(menuX, menuY, MENU_W, 2 * MENU_ROW_H, 0xFF3A3A3A);
-			String edit = tr("ui.keybinds.edit", "Edit");
-			UiText.scaledText(graphics, font, edit, menuX + MENU_W / 2 - UiText.scaledWidth(font, edit) / 2, UiText.centerY(menuY, MENU_ROW_H), CONTENT_COLOR);
-			String delete = tr("ui.keybinds.delete", "Delete");
-			UiText.scaledText(graphics, font, delete, menuX + MENU_W / 2 - UiText.scaledWidth(font, delete) / 2, UiText.centerY(menuY + MENU_ROW_H, MENU_ROW_H), CONTENT_COLOR);
-		}
+		this.menu.render(graphics, font, mouseX, mouseY);
 	}
 
 	private void layoutButtons(int width, int height) {

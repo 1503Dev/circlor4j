@@ -1,24 +1,34 @@
 package dev1503.circlor4j.client.mixin;
 
 import dev1503.circlor4j.client.module.modules.NukerModule;
+import dev1503.circlor4j.client.module.modules.TargetHudModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Nuker hook on the client game mode. */
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin {
 
 	@Unique
 	private static boolean circlor4j$nuking;
+
+	@Inject(method = "attack", at = @At("TAIL"))
+	private void circlor4jTrackTarget(Player player, Entity target, CallbackInfo ci) {
+		if (player == Minecraft.getInstance().player) {
+			TargetHudModule.track(target);
+		}
+	}
 
 	/** Nuker: after the player destroys a block, destroys every reachable block in the radius box around it. */
 	@Inject(method = "destroyBlock", at = @At("RETURN"))

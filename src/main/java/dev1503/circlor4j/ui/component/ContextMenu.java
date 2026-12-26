@@ -16,6 +16,7 @@ import java.util.List;
 public class ContextMenu {
 	private static final int ITEM_H = 9;
 	private static final int PAD = 2;
+	private static final int SELECTED_COLOR = 0xFF2697F3;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
 	private static final int HOVER_COLOR = 0x40FFFFFF;
 	private static final int BG_COLOR = 0xE8101010;
@@ -26,6 +27,7 @@ public class ContextMenu {
 	private int x;
 	private int y;
 	private int width;
+	private int selected = -1;
 
 	public boolean isEmpty() {
 		return this.labels.isEmpty();
@@ -37,6 +39,11 @@ public class ContextMenu {
 	}
 
 	public void open(int x, int y) {
+		this.open(x, y, -1);
+	}
+
+	public void open(int x, int y, int selected) {
+		this.selected = selected;
 		this.width = 20;
 		Font font = Minecraft.getInstance().font;
 		for (String label : this.labels) {
@@ -64,7 +71,7 @@ public class ContextMenu {
 	}
 
 	private int itemAt(int my) {
-		int idx = (my - this.y - PAD) / ITEM_H;
+		int idx = Math.floorDiv(my - this.y - PAD, ITEM_H);
 		return (idx >= 0 && idx < this.labels.size()) ? idx : -1;
 	}
 
@@ -99,7 +106,7 @@ public class ContextMenu {
 			if (hover) {
 				graphics.fill(this.x, itemY, this.x + this.width, itemY + ITEM_H, HOVER_COLOR);
 			}
-			UiText.scaledText(graphics, font, this.labels.get(i), this.x + PAD, UiText.centerY(itemY, ITEM_H), TEXT_COLOR);
+			UiText.scaledText(graphics, font, this.labels.get(i), this.x + PAD, UiText.centerY(itemY, ITEM_H), i == this.selected ? SELECTED_COLOR : TEXT_COLOR);
 		}
 	}
 }

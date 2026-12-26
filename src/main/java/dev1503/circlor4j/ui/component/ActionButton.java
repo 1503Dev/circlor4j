@@ -34,9 +34,8 @@ public class ActionButton extends Button implements StatusWidget {
 	}
 
 	public void render(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
-		if (this.contains(mouseX, mouseY)) {
-			graphics.fill(this.x, this.y, this.x + this.width, this.y + this.height, 0x40FFFFFF);
-		}
+		graphics.fill(this.x, this.y, this.x + this.width, this.y + this.height,
+			this.contains(mouseX, mouseY) ? BG_HOVER : BG_COLOR);
 		String text = UiText.fit(font, this.label, Math.max(0, this.width - 4));
 		UiText.scaledText(graphics, font, text, this.x + 2, UiText.centerY(this.y, this.height), 0xFFAAAAAA);
 	}

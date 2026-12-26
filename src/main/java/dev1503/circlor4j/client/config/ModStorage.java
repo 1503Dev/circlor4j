@@ -70,24 +70,70 @@ public final class ModStorage {
 		}
 	}
 
-	public static void writeKeybinds(Path file, List<KeyBind.Data> keybinds) {
+	public static boolean writeKeybinds(Path file, List<KeyBind.Data> keybinds) {
+		return write(file, keybinds);
+	}
+
+	private static boolean write(Path file, Object data) {
 		if (file == null) {
-			return;
+			return false;
 		}
 		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, GSON.toJson(keybinds));
-		} catch (IOException e) {
-			// ignore write failures
+			Files.createDirectories(file.toAbsolutePath().getParent());
+			Files.writeString(file, GSON.toJson(data));
+			return true;
+		} catch (IOException | IllegalArgumentException e) {
+			return false;
 		}
 	}
 
-	public static Map<String, Double> loadStatus() {
-		return read("status/default.json", MAP_STRING_DOUBLE);
+	public static Path defaultStatusFile() {
+		return path("status/default.json");
 	}
 
-	public static void saveStatus(Map<String, Double> status) {
-		write("status/default.json", status);
+	static ClientSettings.Data loadSettings() {
+		return read("_settings.json", ClientSettings.Data.class);
+	}
+
+	static boolean saveSettings(ClientSettings.Data settings) {
+		return write(path("_settings.json"), settings);
+	}
+
+	static String legacyStatusFile() {
+		return read("_active_status.json", String.class);
+	}
+
+	public static Map<String, Double> loadStatus(Path file) {
+		if (file == null || !Files.isRegularFile(file)) {
+			return null;
+		}
+		try {
+			Map<String, Double> values = GSON.fromJson(Files.readString(file), MAP_STRING_DOUBLE);
+			if (values == null || values.isEmpty() || values.entrySet().stream().anyMatch(entry ->
+				!entry.getKey().contains("/") || entry.getValue() == null || !Double.isFinite(entry.getValue()))) {
+				return null;
+			}
+			return values;
+		} catch (IOException | JsonParseException | NumberFormatException e) {
+			return null;
+		}
+	}
+
+	public static boolean saveStatus(Path file, Map<String, Double> status) {
+		Path settings = path("_settings.json");
+		if (file != null && settings != null) {
+			if (file.toAbsolutePath().normalize().equals(settings.toAbsolutePath().normalize())) {
+				return false;
+			}
+			try {
+				if (Files.exists(file) && Files.exists(settings) && Files.isSameFile(file, settings)) {
+					return false;
+				}
+			} catch (IOException e) {
+				return false;
+			}
+		}
+		return write(file, status);
 	}
 
 	private static <T> T read(String relative, Type type) {
@@ -103,15 +149,6 @@ public final class ModStorage {
 	}
 
 	private static void write(String relative, Object data) {
-		Path file = path(relative);
-		if (file == null) {
-			return;
-		}
-		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, GSON.toJson(data));
-		} catch (IOException e) {
-			// ignore write failures
-		}
+		write(path(relative), data);
 	}
 }

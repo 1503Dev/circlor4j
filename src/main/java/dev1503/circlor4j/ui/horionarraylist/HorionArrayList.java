@@ -1,9 +1,9 @@
 package dev1503.circlor4j.ui.horionarraylist;
 
 import dev1503.circlor4j.client.module.Module;
-import dev1503.circlor4j.client.module.ModuleCategory;
 import dev1503.circlor4j.client.module.ModuleManager;
 import dev1503.circlor4j.client.module.modules.ArraylistModule;
+import dev1503.circlor4j.client.module.modules.ClickGuiModule;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -217,7 +217,7 @@ public final class HorionArrayList {
 	private static void syncItems() {
 		Set<Integer> active = new HashSet<>();
 		for (Module module : ModuleManager.all()) {
-			if (!module.isEnabled() || module.getCategory() == ModuleCategory.CIRCLOR) {
+			if (!module.isEnabled() || ClickGuiModule.ID.equals(module.getId()) || ArraylistModule.ID.equals(module.getId())) {
 				continue;
 			}
 			int id = module.getId().hashCode();

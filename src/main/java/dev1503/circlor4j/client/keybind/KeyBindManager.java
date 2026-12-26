@@ -180,15 +180,14 @@ public final class KeyBindManager {
 		ensureClickGuiBind();
 	}
 
-	public static void loadFrom(Path file) {
-		if (file == null || !Files.exists(file)) {
-			return;
+	public static boolean loadFrom(Path file) {
+		List<KeyBind.Data> data = ModStorage.readKeybinds(file);
+		if (data == null || data.stream().anyMatch(bind -> KeyBind.fromData(bind) == null)) {
+			return false;
 		}
-		replaceBinds(ModStorage.readKeybinds(file));
-		if (BINDS.isEmpty()) {
-			BINDS.addAll(defaultClickGuiBinds());
-		}
+		replaceBinds(data);
 		ensureClickGuiBind();
+		return true;
 	}
 
 	/**
@@ -229,12 +228,12 @@ public final class KeyBindManager {
 		}
 	}
 
-	public static void saveTo(Path file) {
+	public static boolean saveTo(Path file) {
 		List<KeyBind.Data> data = new ArrayList<>();
 		for (KeyBind bind : BINDS) {
 			data.add(bind.toData());
 		}
-		ModStorage.writeKeybinds(file, data);
+		return ModStorage.writeKeybinds(file, data);
 	}
 
 	private static void replaceBinds(List<KeyBind.Data> data) {

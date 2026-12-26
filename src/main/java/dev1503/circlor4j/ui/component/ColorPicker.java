@@ -3,6 +3,8 @@ package dev1503.circlor4j.ui.component;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev1503.circlor4j.i18n.I18n;
 import dev1503.circlor4j.ui.StatusManager;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -38,9 +40,9 @@ public class ColorPicker extends Component {
 
 	private enum DragRegion { NONE, SQUARE, HUE, ALPHA }
 
-	private final StatusManager status;
+	private final IntSupplier readColor;
+	private final IntConsumer writeColor;
 	private final String label;
-	private final int defaultColor;
 	private final Button confirmButton;
 	private int x;
 	private int y;
@@ -54,10 +56,14 @@ public class ColorPicker extends Component {
 	private DragRegion dragRegion = DragRegion.NONE;
 
 	public ColorPicker(StatusManager status, String path, String label, int defaultColor, int x, int y, int width, int height) {
+		this(path, label, () -> status.getInt(path, defaultColor), color -> status.setValue(path, color), x, y, width, height);
+	}
+
+	public ColorPicker(String path, String label, IntSupplier readColor, IntConsumer writeColor, int x, int y, int width, int height) {
 		super(path);
-		this.status = status;
+		this.readColor = readColor;
+		this.writeColor = writeColor;
 		this.label = label;
-		this.defaultColor = defaultColor;
 		String confirm = I18n.t("ui.color_picker.confirm");
 		String confirmText = "ui.color_picker.confirm".equals(confirm) ? "OK" : confirm;
 		this.confirmButton = new TextButton(confirmText, 0, 0, this.buttonWidth(), BUTTON_H, this::confirm);
@@ -226,7 +232,7 @@ public class ColorPicker extends Component {
 	}
 
 	private void initFromStatus() {
-		int committed = this.status.getInt(this.getPath(), this.defaultColor);
+		int committed = this.readColor.getAsInt();
 		this.alpha = (committed >>> 24) & 0xFF;
 		float[] hsv = rgbToHsv(committed);
 		this.hue = hsv[0];
@@ -250,7 +256,7 @@ public class ColorPicker extends Component {
 	}
 
 	private void confirm() {
-		this.status.setValue(this, this.getPath(), this.workingArgb());
+		this.writeColor.accept(this.workingArgb());
 		this.windowOpen = false;
 		this.dragRegion = DragRegion.NONE;
 	}
@@ -330,6 +336,10 @@ public class ColorPicker extends Component {
 	}
 
 	public void renderRow(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
+		this.renderRow(graphics, font, mouseX, mouseY, 2, LABEL_COLOR);
+	}
+
+	public void renderRow(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY, int labelInset, int labelColor) {
 		boolean hovered = this.containsRow(mouseX, mouseY);
 		if (hovered) {
 			graphics.fill(this.x, this.y, this.x + this.width, this.y + this.height, HOVER_COLOR);
@@ -339,12 +349,13 @@ public class ColorPicker extends Component {
 		int swatchH = 5;
 		int swatchX = this.x + this.width - 2 - swatch;
 		int swatchY = this.y + (this.height - swatchH) / 2;
-		int committed = this.status.getInt(this.getPath(), this.defaultColor);
+		int committed = this.readColor.getAsInt();
 		graphics.fill(swatchX, swatchY, swatchX + swatch, swatchY + swatchH, committed);
 		graphics.outline(swatchX, swatchY, swatch, swatchH, CURSOR_DARK);
 
-		String labelText = UiText.fit(font, this.label, Math.max(0, swatchX - (this.x + 2) - 2));
-		UiText.scaledText(graphics, font, labelText, this.x + 2, UiText.centerY(this.y, this.height), LABEL_COLOR);
+		int labelX = this.x + labelInset;
+		String labelText = UiText.fit(font, this.label, Math.max(0, swatchX - labelX - 2));
+		UiText.scaledText(graphics, font, labelText, labelX, UiText.centerY(this.y, this.height), labelColor);
 	}
 
 	public void renderWindow(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {

@@ -13,7 +13,7 @@ public class HideAllRendersModule extends Module {
 	public static final String ID = "hide_all_renders";
 
 	public HideAllRendersModule(StatusManager status) {
-		super(status, ID, "HideAllRenders", "Hides all rendering", ModuleCategory.CIRCLOR);
+		super(status, ID, "HideAllRenders", "Hides all rendering", ModuleCategory.MISC);
 	}
 
 	public static boolean isActive() {

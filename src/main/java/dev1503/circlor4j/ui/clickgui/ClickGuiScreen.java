@@ -2,6 +2,7 @@ package dev1503.circlor4j.ui.clickgui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev1503.circlor4j.ModStatic;
+import dev1503.circlor4j.client.config.ClientSettings;
 import dev1503.circlor4j.client.config.ModStorage;
 import dev1503.circlor4j.client.module.ModuleCategory;
 import dev1503.circlor4j.client.module.modules.ClickGuiModule;
@@ -13,11 +14,13 @@ import dev1503.circlor4j.ui.component.Button;
 import dev1503.circlor4j.ui.component.CategoryWindow;
 import dev1503.circlor4j.ui.component.ColorList;
 import dev1503.circlor4j.ui.component.ColorPicker;
+import dev1503.circlor4j.ui.component.ContextMenu;
 import dev1503.circlor4j.ui.component.Dropdown;
 import dev1503.circlor4j.ui.component.KeyBindPanel;
 import dev1503.circlor4j.ui.component.Slider;
 import dev1503.circlor4j.ui.component.TextButton;
 import dev1503.circlor4j.ui.component.UiText;
+import dev1503.circlor4j.ui.screen.SystemFilePicker;
 import java.awt.Desktop;
 import java.net.URI;
 import java.util.ArrayList;
@@ -45,7 +48,7 @@ public class ClickGuiScreen extends Screen {
 		ModuleCategory.RENDER,
 		ModuleCategory.COMBAT,
 		ModuleCategory.MISC,
-		ModuleCategory.CIRCLOR
+		ModuleCategory.HUD
 	};
 
 	private static final int TAB_HIGHLIGHT = 0xFF2697F3;
@@ -53,8 +56,13 @@ public class ClickGuiScreen extends Screen {
 	private static final int TAB_TEXT_HOVER = 0xFFDDDDDD;
 
 	private final List<CategoryWindow> windows = new ArrayList<>();
-	private final KeyBindPanel keyBindPanel = new KeyBindPanel(this);
-	private int activeTab;
+	private KeyBindPanel keyBindPanel = new KeyBindPanel(this);
+	private final Button loadConfig = new TextButton("", 0, 0, 64, 12, () -> this.chooseConfig(false));
+	private final Button saveConfig = new TextButton("", 0, 0, 64, 12, () -> this.chooseConfig(true));
+	private final ContextMenu languageMenu = new ContextMenu();
+	private final Button languageButton = new TextButton("", 0, 0, 64, 12, this::openLanguageMenu);
+	private ColorPicker backgroundPicker;
+	private Tab activeTab = Tab.MODULES;
 	private Dropdown activeMenu;
 	private ColorPicker activePicker;
 	private BlockList activeBlockList;
@@ -72,6 +80,7 @@ public class ClickGuiScreen extends Screen {
 	protected void init() {
 		super.init();
 		this.buildWindows(ModStorage.loadLayout());
+		this.createSettingsPicker();
 		this.updateButton = new TextButton(
 			I18n.t("clickgui.update_available", "New version is ready"),
 			0,
@@ -150,31 +159,47 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
-		graphics.fill(0, 0, this.width, this.height, ClickGuiModule.getBackgroundColor());
+		graphics.fill(0, 0, this.width, this.height, ClientSettings.backgroundColor());
 	}
 
-	private String tabLabel(int tab) {
-		if (tab == 1) {
-			String value = I18n.t("ui.keybinds.name");
-			return value.equals("ui.keybinds.name") ? "Keybinds" : value;
+	private enum Tab {
+		MODULES("clickgui.tab.modules", "Modules"),
+		SETTINGS("clickgui.tab.settings", "Settings"),
+		KEYBINDS("ui.keybinds.name", "Keybinds");
+
+		private final String key;
+		private final String fallback;
+
+		Tab(String key, String fallback) {
+			this.key = key;
+			this.fallback = fallback;
 		}
-		String value = I18n.t("clickgui.tab.modules");
-		return value.equals("clickgui.tab.modules") ? "Modules" : value;
+
+		String label() {
+			return I18n.t(this.key, this.fallback);
+		}
 	}
 
-	private int[] tabRects() {
-		int label0W = UiText.scaledWidth(this.font, this.tabLabel(0));
-		int label1W = UiText.scaledWidth(this.font, this.tabLabel(1));
-		int w = Math.max(label0W, label1W) + TAB_PAD_X * 2;
-		int total = w * 2 + TAB_GAP;
-		int startX = (this.width - total) / 2;
-		return new int[] {startX, startX + w + TAB_GAP, w, w};
+	private static final Tab[] TABS = Tab.values();
+
+	private int tabWidth() {
+		int longest = 0;
+		for (Tab tab : TABS) {
+			longest = Math.max(longest, UiText.scaledWidth(this.font, tab.label()));
+		}
+		return longest + TAB_PAD_X * 2;
+	}
+
+	private int tabX(Tab tab, int width) {
+		int total = width * TABS.length + TAB_GAP * (TABS.length - 1);
+		return (this.width - total) / 2 + tab.ordinal() * (width + TAB_GAP);
 	}
 
 	private void renderTabbar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		int[] r = this.tabRects();
-		this.renderTab(graphics, this.tabLabel(0), r[0], r[2], mouseX, mouseY, this.activeTab == 0);
-		this.renderTab(graphics, this.tabLabel(1), r[1], r[3], mouseX, mouseY, this.activeTab == 1);
+		int width = this.tabWidth();
+		for (Tab tab : TABS) {
+			this.renderTab(graphics, tab.label(), this.tabX(tab, width), width, mouseX, mouseY, this.activeTab == tab);
+		}
 	}
 
 	private void renderTab(GuiGraphicsExtractor graphics, String label, int x, int w, int mouseX, int mouseY, boolean active) {
@@ -187,12 +212,13 @@ public class ClickGuiScreen extends Screen {
 		}
 	}
 
-	private void setTab(int tab) {
+	private void setTab(Tab tab) {
 		if (this.activeTab == tab) {
 			return;
 		}
-		if (tab == 0) {
+		if (this.activeTab == Tab.MODULES) {
 			for (CategoryWindow window : this.windows) {
+				window.mouseReleased();
 				window.closeMenus();
 			}
 			this.activeMenu = null;
@@ -200,6 +226,9 @@ public class ClickGuiScreen extends Screen {
 			this.activeBlockList = null;
 			this.activeColorList = null;
 		}
+		this.keyBindPanel.closeMenu();
+		this.languageMenu.close();
+		this.backgroundPicker.closeWindow();
 		this.activeTab = tab;
 	}
 
@@ -229,13 +258,15 @@ public class ClickGuiScreen extends Screen {
 		this.lastMouseY = mouseY;
 		if (this.renderedLang != null && !this.renderedLang.equals(I18n.lang)) {
 			this.rebuildWindows();
+			this.createSettingsPicker();
+			this.keyBindPanel = new KeyBindPanel(this);
 		}
 		this.renderedLang = I18n.lang;
 
-		if (this.activeTab == 1) {
-			this.keyBindPanel.render(graphics, this.font, this.width, this.height, LIST_TOP, mouseX, mouseY);
-		} else {
-			this.renderModulesTab(graphics, mouseX, mouseY);
+		switch (this.activeTab) {
+			case MODULES -> this.renderModulesTab(graphics, mouseX, mouseY);
+			case SETTINGS -> this.renderSettings(graphics, mouseX, mouseY);
+			case KEYBINDS -> this.keyBindPanel.render(graphics, this.font, this.width, this.height, LIST_TOP, mouseX, mouseY);
 		}
 
 		this.renderTabbar(graphics, mouseX, mouseY);
@@ -258,6 +289,75 @@ public class ClickGuiScreen extends Screen {
 		if (UpdateChecker.hasUpdate()) {
 			this.updateButton.render(graphics, this.font, mouseX, mouseY);
 		}
+	}
+
+	private void chooseConfig(boolean save) {
+		StatusManager status = StatusManager.getInstance();
+		SystemFilePicker.show(status.activeFile(), save, file -> {
+			if (save) {
+				return status.saveAs(file);
+			}
+			if (!status.loadFrom(file)) {
+				return false;
+			}
+			ClientSettings.rememberProfile(file);
+			this.rebuildWindows();
+			this.renderedLang = I18n.lang;
+			this.keyBindPanel = new KeyBindPanel(this);
+			return true;
+		});
+	}
+
+	private int settingsLeft() {
+		return Math.max(10, (this.width - 340) / 2);
+	}
+
+	private void createSettingsPicker() {
+		this.backgroundPicker = new ColorPicker("clickgui/background/color",
+			I18n.t("module.clickgui.background.color.name", "Background"), ClientSettings::backgroundColor,
+			ClientSettings::setBackgroundColor, 0, 0, 0, 18);
+	}
+
+	private void openLanguageMenu() {
+		for (String language : ClientSettings.LANGUAGES) {
+			this.languageMenu.add(I18n.tIn(language, "language.name"), () -> ClientSettings.setLanguage(language));
+		}
+		this.languageMenu.open(this.languageButton.getX(), this.languageButton.getY() + this.languageButton.getHeight(),
+			ClientSettings.LANGUAGES.indexOf(I18n.lang));
+	}
+
+	private void layoutConfigButtons() {
+		int x = this.width - this.settingsLeft() - this.loadConfig.getWidth() - 5;
+		this.loadConfig.setPosition(x, LIST_TOP + 4);
+		this.saveConfig.setPosition(x, LIST_TOP + 18);
+		this.languageButton.setPosition(x, LIST_TOP + 41);
+		int left = this.settingsLeft();
+		this.backgroundPicker.setPosition(left, LIST_TOP + 61);
+		this.backgroundPicker.setWidth(this.width - 2 * left);
+	}
+
+	private void renderSettings(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		this.layoutConfigButtons();
+		int left = this.settingsLeft();
+		graphics.fill(left, LIST_TOP, this.width - left, LIST_TOP + 34, 0x8B101010);
+		int available = this.loadConfig.getX() - left - 12;
+		String title = I18n.t("clickgui.settings.module_config", "Module configuration file");
+		String filename = StatusManager.getInstance().activeFile().getFileName().toString();
+		UiText.scaledText(graphics, this.font, UiText.fit(this.font, title, available), left + 6, LIST_TOP + 8, 0xFFFFFFFF);
+		UiText.scaledText(graphics, this.font, UiText.fit(this.font, filename, available), left + 6, LIST_TOP + 20, 0xFFAAAAAA);
+		this.loadConfig.setLabel(I18n.t("ui.keybinds.load", "Load"));
+		this.saveConfig.setLabel(I18n.t("ui.keybinds.save_as", "Save As"));
+		this.loadConfig.render(graphics, this.font, mouseX, mouseY);
+		this.saveConfig.render(graphics, this.font, mouseX, mouseY);
+		graphics.fill(left, LIST_TOP + 38, this.width - left, LIST_TOP + 56, 0x8B101010);
+		UiText.scaledText(graphics, this.font, I18n.t("module.language.name", "Language"), left + 6,
+			UiText.centerY(LIST_TOP + 38, 18), 0xFFFFFFFF);
+		this.languageButton.setLabel(I18n.tIn(I18n.lang, "language.name"));
+		this.languageButton.render(graphics, this.font, mouseX, mouseY);
+		graphics.fill(left, LIST_TOP + 61, this.width - left, LIST_TOP + 79, 0x8B101010);
+		this.backgroundPicker.renderRow(graphics, this.font, mouseX, mouseY, 6, 0xFFFFFFFF);
+		this.backgroundPicker.renderWindow(graphics, this.font, mouseX, mouseY);
+		this.languageMenu.render(graphics, this.font, mouseX, mouseY);
 	}
 
 	private void renderModulesTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -308,17 +408,35 @@ public class ClickGuiScreen extends Screen {
 			return true;
 		}
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && my >= TAB_TOP && my < TAB_TOP + TAB_HEIGHT) {
-			int[] r = this.tabRects();
-			if (mx >= r[0] && mx < r[0] + r[2]) {
-				this.setTab(0);
-				return true;
-			}
-			if (mx >= r[1] && mx < r[1] + r[3]) {
-				this.setTab(1);
-				return true;
+			int width = this.tabWidth();
+			for (Tab tab : TABS) {
+				int x = this.tabX(tab, width);
+				if (mx >= x && mx < x + width) {
+					this.setTab(tab);
+					return true;
+				}
 			}
 		}
-		if (this.activeTab == 1) {
+		if (this.activeTab == Tab.SETTINGS) {
+			this.layoutConfigButtons();
+			if (this.languageMenu.isOpen()) {
+				this.languageMenu.mouseClicked(event);
+				this.languageMenu.close();
+				return true;
+			}
+			if (this.backgroundPicker.isWindowOpen()) {
+				if (this.backgroundPicker.mouseClickedWindow(event, this.font)) {
+					return true;
+				}
+				this.backgroundPicker.closeWindow();
+				if (this.backgroundPicker.isRow(mx, my)) {
+					return true;
+				}
+			}
+			return this.loadConfig.mouseClicked(event) || this.saveConfig.mouseClicked(event)
+				|| this.languageButton.mouseClicked(event) || this.backgroundPicker.mouseClickedRow(event);
+		}
+		if (this.activeTab == Tab.KEYBINDS) {
 			return this.keyBindPanel.mouseClicked(event, this.width, this.height, LIST_TOP);
 		}
 		if (this.activePicker != null) {
@@ -446,7 +564,10 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (this.activeTab == 1) {
+		if (this.activeTab == Tab.SETTINGS) {
+			return this.backgroundPicker.mouseDraggedWindow((int) event.x(), (int) event.y());
+		}
+		if (this.activeTab != Tab.MODULES) {
 			return false;
 		}
 		if (this.activePicker != null && this.activePicker.mouseDraggedWindow((int) event.x(), (int) event.y())) {
@@ -465,7 +586,10 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (this.activeTab == 1) {
+		if (this.activeTab == Tab.SETTINGS) {
+			return this.backgroundPicker.mouseReleasedWindow();
+		}
+		if (this.activeTab != Tab.MODULES) {
 			return false;
 		}
 		if (this.activePicker != null) {
@@ -484,7 +608,10 @@ public class ClickGuiScreen extends Screen {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		int mx = (int) x;
 		int my = (int) y;
-		if (this.activeTab == 1) {
+		if (this.activeTab == Tab.SETTINGS) {
+			return false;
+		}
+		if (this.activeTab == Tab.KEYBINDS) {
 			this.keyBindPanel.mouseScrolled(scrollY, this.width, this.height, LIST_TOP);
 			return true;
 		}
@@ -506,7 +633,15 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (this.activeTab == 1) {
+		if (this.activeTab == Tab.SETTINGS) {
+			if (event.isEscape() && (this.languageMenu.isOpen() || this.backgroundPicker.isWindowOpen())) {
+				this.languageMenu.close();
+				this.backgroundPicker.closeWindow();
+				return true;
+			}
+			return super.keyPressed(event);
+		}
+		if (this.activeTab == Tab.KEYBINDS) {
 			return this.keyBindPanel.keyPressed(event) || super.keyPressed(event);
 		}
 		if (this.activeBlockList != null && this.activeBlockList.isInputActive()) {
