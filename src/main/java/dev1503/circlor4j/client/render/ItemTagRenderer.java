@@ -1,6 +1,7 @@
 package dev1503.circlor4j.client.render;
 
 import dev1503.circlor4j.client.module.modules.ItemTagModule;
+import dev1503.circlor4j.ui.font.UiFont;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -59,7 +60,7 @@ public final class ItemTagRenderer {
 				scale = (float) Math.max(0.5, baseScale * (1.0 / Math.max(1.0, dist / 8.0)));
 			}
 
-			int textWidth = mc.font.width(text);
+			int textWidth = UiFont.width(text);
 			float x = (float) screen.x - textWidth / 2.0F * scale;
 			float y = (float) screen.y;
 
@@ -67,7 +68,7 @@ public final class ItemTagRenderer {
 			graphics.pose().translate(x, y);
 			graphics.pose().scale(scale, scale);
 			graphics.pose().translate(-x, -y);
-			graphics.text(mc.font, text, (int) x, (int) y, 0xFFFFFFFF);
+			UiFont.draw(graphics, text, (int) x, (int) y, 0xFFFFFFFF);
 			graphics.pose().popMatrix();
 		}
 	}

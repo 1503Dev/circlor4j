@@ -18,9 +18,13 @@ public class XrayModule extends Module {
 	public static final String ID = "xray";
 	public static final String BLOCKS = "blocks";
 	public static final String COLORS = "colors";
+	private static final String MODE = "mode";
 	private static final String RADIUS = "radius";
 	private static final String VERTICAL_RADIUS = "vertical_radius";
 	private static final String FAST_RENDER = "fast_render";
+
+	public static final int MODE_ESP = 0;
+	public static final int MODE_LAYER = 1;
 
 	private static final String[] DEFAULT_ORES = {
 		"minecraft:coal_ore",
@@ -75,11 +79,18 @@ public class XrayModule extends Module {
 
 	public XrayModule(StatusManager status) {
 		super(status, ID, "Xray", "Reveals ores through walls", ModuleCategory.RENDER);
+		this.registerDropdown(
+			MODE,
+			"Mode",
+			new String[] {"ESP", "Layer"},
+			new String[] {"module.xray.mode.esp.name", "module.xray.mode.layer.name"},
+			MODE_ESP
+		);
 		this.registerBlockList(BLOCKS, "Blocks", DEFAULT_ORES);
 		this.registerColorList(COLORS, "Render Color", BLOCKS);
 		this.registerSlider(RADIUS, "Radius", 1.0, 6.0, 1.0, 2.0);
 		this.registerSlider(VERTICAL_RADIUS, "Vertical Radius", 1.0, 12.0, 1.0, 8.0);
-		this.registerToggle(FAST_RENDER, "Fast Render");
+		this.registerToggle(FAST_RENDER, "Fast Render", false, ID + "/" + MODE + " == " + MODE_ESP);
 	}
 
 	@Override
@@ -101,8 +112,16 @@ public class XrayModule extends Module {
 		return (int) StatusManager.getInstance().getDouble(ID + "/" + VERTICAL_RADIUS, 8.0);
 	}
 
+	public static int getMode() {
+		return StatusManager.getInstance().getInt(ID + "/" + MODE, MODE_ESP);
+	}
+
+	public static boolean isLayerMode() {
+		return getMode() == MODE_LAYER;
+	}
+
 	public static boolean isFastRender() {
-		return StatusManager.getInstance().getBoolean(ID + "/" + FAST_RENDER + "/enabled", false);
+		return !isLayerMode() && StatusManager.getInstance().getBoolean(ID + "/" + FAST_RENDER + "/enabled", false);
 	}
 
 	private static String blocksPrefix() {

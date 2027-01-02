@@ -2,6 +2,7 @@ package dev1503.circlor4j.client.render;
 
 import dev1503.circlor4j.client.module.modules.AntiBotModule;
 import dev1503.circlor4j.client.module.modules.NameTagModule;
+import dev1503.circlor4j.ui.font.UiFont;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -58,8 +59,8 @@ if (player == mc.player) {
 			float nameY = (float) screen.y;
 
 			String name = player.getName().getString();
-			int nameWidth = mc.font.width(name);
-			graphics.text(mc.font, name, (int) (nameX - nameWidth / 2.0F), (int) nameY, 0xFFFFFFFF);
+			int nameWidth = UiFont.width(name);
+			UiFont.draw(graphics, name, (int) (nameX - nameWidth / 2.0F), (int) nameY, 0xFFFFFFFF);
 
 			if (!NameTagModule.isShowHealth()) {
 				continue;
@@ -68,9 +69,9 @@ if (player == mc.player) {
 			float health = player.getHealth();
 			float maxHealth = player.getMaxHealth();
 			String healthText = String.format("%.1f", health) + "/" + String.format("%.1f", maxHealth) + " HP";
-			int healthWidth = mc.font.width(healthText);
+			int healthWidth = UiFont.width(healthText);
 			int healthColor = health > maxHealth * 0.6F ? 0xFF55FF55 : health > maxHealth * 0.3F ? 0xFFFFFF55 : 0xFFFF5555;
-			graphics.text(mc.font, healthText, (int) (nameX - healthWidth / 2.0F), (int) nameY + 10, healthColor);
+			UiFont.draw(graphics, healthText, (int) (nameX - healthWidth / 2.0F), (int) nameY + 10, healthColor);
 		}
 	}
 

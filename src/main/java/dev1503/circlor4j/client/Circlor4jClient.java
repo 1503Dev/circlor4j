@@ -12,6 +12,7 @@ import dev1503.circlor4j.client.module.modules.AntiBotModule;
 import dev1503.circlor4j.client.module.modules.ArraylistModule;
 import dev1503.circlor4j.client.module.modules.AutoTotemModule;
 import dev1503.circlor4j.client.module.modules.AutoSprintModule;
+import dev1503.circlor4j.client.module.modules.BoatFlyModule;
 import dev1503.circlor4j.client.module.modules.AirJumpModule;
 import dev1503.circlor4j.client.module.modules.AutoFloatModule;
 import dev1503.circlor4j.client.module.modules.AutoJumpModule;
@@ -89,6 +90,7 @@ public final class Circlor4jClient {
 		ModuleManager.register(new AutoClickerModule(status));
 		ModuleManager.register(new AutoTotemModule(status));
 		ModuleManager.register(new AutoSprintModule(status));
+		ModuleManager.register(new BoatFlyModule(status));
 		ModuleManager.register(new ClickGuiModule(status));
 		ModuleManager.register(new HideAllRendersModule(status));
 		ModuleManager.register(new CriticalsModule(status));
