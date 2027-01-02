@@ -56,6 +56,7 @@ import dev1503.circlor4j.client.module.modules.SafeWalkModule;
 import dev1503.circlor4j.client.module.modules.ScaffoldModule;
 import dev1503.circlor4j.client.module.modules.SlimeChunkModule;
 import dev1503.circlor4j.client.module.modules.SpeedModule;
+import dev1503.circlor4j.client.module.modules.SurfaceWalkerModule;
 import dev1503.circlor4j.client.module.modules.TimerModule;
 import dev1503.circlor4j.client.module.modules.TargetHudModule;
 import dev1503.circlor4j.client.module.modules.TrajectoriesModule;
@@ -129,6 +130,7 @@ public final class Circlor4jClient {
 		ModuleManager.register(new SafeWalkModule(status));
 		ModuleManager.register(new SlimeChunkModule(status));
 		ModuleManager.register(new SpeedModule(status));
+		ModuleManager.register(new SurfaceWalkerModule(status));
 		ModuleManager.register(new TargetHudModule(status));
 		ModuleManager.register(new TimerModule(status));
 		ModuleManager.register(new TrajectoriesModule(status));

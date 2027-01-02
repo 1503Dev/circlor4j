@@ -39,6 +39,7 @@
 		"NoHurtCamGameRendererMixin",
 		"NoClipPlayerMixin",
 		"TimerDeltaTrackerMixin",
+		"SurfaceWalkerEntityMixin",
 		"WebBlockMixin"
 	],
 	"injectors": {
