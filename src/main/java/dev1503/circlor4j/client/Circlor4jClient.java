@@ -17,6 +17,7 @@ import dev1503.circlor4j.client.module.modules.AirJumpModule;
 import dev1503.circlor4j.client.module.modules.AutoFloatModule;
 import dev1503.circlor4j.client.module.modules.AutoJumpModule;
 import dev1503.circlor4j.client.module.modules.ClickGuiModule;
+import dev1503.circlor4j.client.module.modules.ClickTPModule;
 import dev1503.circlor4j.client.module.modules.CriticalsModule;
 import dev1503.circlor4j.client.module.modules.CrystalAuraModule;
 import dev1503.circlor4j.client.module.modules.DeathCoordsModule;
@@ -65,6 +66,7 @@ import dev1503.circlor4j.client.module.modules.TrueSightModule;
 import dev1503.circlor4j.client.module.modules.XrayModule;
 import dev1503.circlor4j.client.module.modules.ZoomModule;
 import dev1503.circlor4j.ui.StatusManager;
+import dev1503.circlor4j.ui.hud.HudManager;
 
 /**
  * Client-side business initialisation, called by the Fabric entry point.
@@ -76,7 +78,10 @@ public final class Circlor4jClient {
 
 	public static void init() {
 		StatusManager status = StatusManager.getInstance();
-		status.setListener(ModuleManager::applyStatus);
+		status.setListener((path, value) -> {
+			ModuleManager.applyStatus(path, value);
+			HudManager.applyStatus(path, value);
+		});
 
 		ModuleManager.register(new ArraylistModule(status));
 		ModuleManager.register(new PositionModule(status));
@@ -93,6 +98,7 @@ public final class Circlor4jClient {
 		ModuleManager.register(new AutoSprintModule(status));
 		ModuleManager.register(new BoatFlyModule(status));
 		ModuleManager.register(new ClickGuiModule(status));
+		ModuleManager.register(new ClickTPModule(status));
 		ModuleManager.register(new HideAllRendersModule(status));
 		ModuleManager.register(new CriticalsModule(status));
 		ModuleManager.register(new CrystalAuraModule(status));
@@ -138,6 +144,8 @@ public final class Circlor4jClient {
 		ModuleManager.register(new TrueSightModule(status));
 		ModuleManager.register(new XrayModule(status));
 		ModuleManager.register(new ZoomModule(status));
+
+		HudManager.init(status);
 
 		KeyBindManager.init();
 

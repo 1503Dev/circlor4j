@@ -46,7 +46,9 @@ public abstract class LocalPlayerMixin {
 
 	@Inject(method = "sendChanges", at = @At("TAIL"))
 	private void circlor4jFlushCriticals(CallbackInfo ci) {
-		CriticalsModule.flushAtTickEnd((LocalPlayer) (Object) this);
+		LocalPlayer self = (LocalPlayer) (Object) this;
+		CriticalsModule.flushAtTickEnd(self);
+		dev1503.circlor4j.client.module.modules.ClickTPModule.tickEnd();
 	}
 
 	@Inject(method = "isSlowDueToUsingItem", at = @At("RETURN"), cancellable = true)

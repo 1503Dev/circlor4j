@@ -2,6 +2,7 @@ package dev1503.circlor4j.client.mixin;
 
 import dev1503.circlor4j.client.config.Persistence;
 import dev1503.circlor4j.client.module.ModuleManager;
+import dev1503.circlor4j.client.module.modules.ClickTPModule;
 import dev1503.circlor4j.client.module.modules.FreecamModule;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,6 +39,11 @@ public abstract class MinecraftClientMixin {
 		if (FreecamModule.isActive()) {
 			ci.cancel();
 		}
+	}
+
+	@Inject(method = "startUseItem", at = @At("TAIL"))
+	private void circlor4jClickTpUseItem(CallbackInfo ci) {
+		ClickTPModule.handleUseItem();
 	}
 
 	@Inject(method = "setLevel", at = @At("HEAD"))

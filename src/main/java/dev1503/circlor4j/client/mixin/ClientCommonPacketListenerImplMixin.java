@@ -1,5 +1,6 @@
 package dev1503.circlor4j.client.mixin;
 
+import dev1503.circlor4j.client.module.modules.ClickTPModule;
 import dev1503.circlor4j.client.module.modules.CriticalsModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
@@ -38,6 +39,10 @@ public abstract class ClientCommonPacketListenerImplMixin {
 				return;
 			}
 		}
-		connection.send(packet);
+		Packet<?> clickTp = ClickTPModule.interceptSend(packet);
+		if (clickTp == null) {
+			return;
+		}
+		connection.send(clickTp);
 	}
 }
