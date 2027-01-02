@@ -1,5 +1,6 @@
 package dev1503.circlor4j.ui.component;
 
+import dev1503.circlor4j.ui.font.UiFont;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -11,19 +12,19 @@ public final class UiText {
 	private UiText() {
 	}
 
-	/** Draws text at about 2/3 scale, anchored at (x, y). */
+	/** Draws text at about 2/3 scale, anchored at (x, y), using the active UI font. */
 	public static void scaledText(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int color) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().scale(CONTENT_SCALE, CONTENT_SCALE);
 		graphics.pose().translate(-x, -y);
-		graphics.text(font, text, x, y, color);
+		UiFont.draw(graphics, text, x, y, color);
 		graphics.pose().popMatrix();
 	}
 
-	/** Visual (scaled) width of the given text. */
+	/** Visual (scaled) width of the given text in the active UI font. */
 	public static int scaledWidth(Font font, String text) {
-		return (int) Math.ceil(font.width(text) * CONTENT_SCALE);
+		return (int) Math.ceil(UiFont.width(text) * CONTENT_SCALE);
 	}
 
 	/** Vertically centres scaled text inside a row of the given height. */
@@ -37,13 +38,13 @@ public final class UiText {
 			return "";
 		}
 		int maxFontWidth = Math.max(1, (int) (maxScreenWidth / CONTENT_SCALE));
-		if (font.width(text) <= maxFontWidth) {
+		if (UiFont.width(text) <= maxFontWidth) {
 			return text;
 		}
-		int ellipsisWidth = font.width(ELLIPSIS);
+		int ellipsisWidth = UiFont.width(ELLIPSIS);
 		StringBuilder builder = new StringBuilder();
 		for (int i = 0; i < text.length(); i++) {
-			if (font.width(builder.toString() + text.charAt(i)) + ellipsisWidth > maxFontWidth) {
+			if (UiFont.width(builder.toString() + text.charAt(i)) + ellipsisWidth > maxFontWidth) {
 				break;
 			}
 			builder.append(text.charAt(i));

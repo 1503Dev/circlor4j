@@ -21,6 +21,9 @@ public class FreecamModule extends Module {
 	public static final String ID = "freecam";
 	private static final String SPEED = "speed";
 	private static final String HIDE_PLAYER = "hide_player";
+	/** Shows a HUD with the freecam camera's coordinates; sub-option "precision" sets its decimals. */
+	public static final String SHOW_POSITION = "show_position";
+	public static final String POSITION_PRECISION = "precision";
 
 	private static boolean available;
 	private static Vec3 pos = Vec3.ZERO;
@@ -35,6 +38,20 @@ public class FreecamModule extends Module {
 		super(status, ID, "Freecam", "Allows you to move out of your body", ModuleCategory.RENDER);
 		this.registerSlider(SPEED, "Speed", 0.5, 3.0, 0.05, 1.5);
 		this.registerToggle(HIDE_PLAYER, "Hide Player", false);
+		this.registerToggle(SHOW_POSITION, "ShowPosition", false);
+		this.registerSlider(SHOW_POSITION, POSITION_PRECISION, "Precision", 0, 4, 1, 0);
+	}
+
+	/** Whether the camera-position HUD should be shown right now. */
+	public static boolean isShowPosition() {
+		StatusManager status = StatusManager.getInstance();
+		return status.getBoolean(ID + "/enabled", false)
+			&& !HideAllRendersModule.isActive()
+			&& status.getBoolean(ID + "/" + SHOW_POSITION + "/enabled", false);
+	}
+
+	public static int positionPrecision() {
+		return StatusManager.getInstance().getInt(ID + "/" + SHOW_POSITION + "/" + POSITION_PRECISION, 0);
 	}
 
 	@Override

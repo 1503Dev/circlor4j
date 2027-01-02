@@ -1,6 +1,6 @@
 package dev1503.circlor4j.ui.horionarraylist;
 
-import net.minecraft.client.gui.Font;
+import dev1503.circlor4j.ui.font.UiFont;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
@@ -27,12 +27,7 @@ public final class CanvasRender {
 		}
 	}
 
-	public static void drawText(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, int color, float scale) {
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		graphics.pose().scale(scale, scale);
-		graphics.pose().translate(-x, -y);
-		graphics.text(font, text, (int) x, (int) y, color);
-		graphics.pose().popMatrix();
+	public static void drawText(GuiGraphicsExtractor graphics, String text, float x, float y, int color, float scale) {
+		UiFont.drawScaled(graphics, text, x, y, color, scale);
 	}
 }

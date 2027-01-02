@@ -3,6 +3,7 @@ package dev1503.circlor4j.ui.component;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev1503.circlor4j.i18n.I18n;
 import dev1503.circlor4j.ui.StatusManager;
+import dev1503.circlor4j.ui.font.UiFont;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -414,8 +415,8 @@ public class BlockList extends Component {
 		int textX = fieldX + 2;
 		int textY = UiText.centerY(fieldY, HEADER_H);
 		int maxFontW = Math.max(1, (int) ((fieldW - 4) / UiText.CONTENT_SCALE));
-		if (font.width(display) > maxFontW) {
-			display = font.plainSubstrByWidth(display, maxFontW);
+		if (UiFont.width(display) > maxFontW) {
+			display = UiFont.plainSubstrByWidth(display, maxFontW);
 		}
 		if (this.inputActive) {
 			this.cursorBlink++;

@@ -30,7 +30,7 @@ bin/
 
 # fabric
 
-run/
+run*/
 
 # java
 
@@ -41,3 +41,5 @@ replay_*.log
 
 session-*.md
 .refer/
+
+.*-ai/

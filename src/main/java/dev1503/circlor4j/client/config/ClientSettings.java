@@ -11,15 +11,18 @@ import java.util.Map;
 /** UI preferences shared by all module profiles. */
 public final class ClientSettings {
 	public static final List<String> LANGUAGES = List.of("en", "zh-hans");
+	public static final List<String> FONTS = List.of("minecraft", "system");
+	private static final String DEFAULT_FONT = "minecraft";
 	private static final int DEFAULT_BACKGROUND = 0x40000000;
 	private static final String LEGACY_BACKGROUND = "clickgui/background/color";
 	private static final String LEGACY_LANGUAGE = "language/option";
-	private static Data data = new Data(I18n.DEFAULT_LANG, DEFAULT_BACKGROUND, null);
+	private static Data data = new Data(I18n.DEFAULT_LANG, DEFAULT_BACKGROUND, null, DEFAULT_FONT);
 
 	record Data(
 		@SerializedName("language") String language,
 		@SerializedName("backgroundColor") Integer backgroundColor,
-		@SerializedName("moduleProfile") String moduleProfile
+		@SerializedName("moduleProfile") String moduleProfile,
+		@SerializedName("font") String font
 	) {}
 
 	private ClientSettings() {
@@ -34,7 +37,7 @@ public final class ClientSettings {
 				legacy = Map.of();
 			}
 			int index = Math.clamp(legacy.getOrDefault(LEGACY_LANGUAGE, 0.0).intValue(), 0, LANGUAGES.size() - 1);
-			data = new Data(LANGUAGES.get(index), legacy.getOrDefault(LEGACY_BACKGROUND, (double) DEFAULT_BACKGROUND).intValue(), profile);
+			data = new Data(LANGUAGES.get(index), legacy.getOrDefault(LEGACY_BACKGROUND, (double) DEFAULT_BACKGROUND).intValue(), profile, DEFAULT_FONT);
 			ModStorage.saveSettings(data);
 		} else {
 			data = saved;
@@ -47,13 +50,28 @@ public final class ClientSettings {
 	}
 
 	public static void setBackgroundColor(int color) {
-		data = new Data(I18n.lang, color, data.moduleProfile());
+		data = new Data(I18n.lang, color, data.moduleProfile(), font());
 		ModStorage.saveSettings(data);
 	}
 
 	public static void setLanguage(String language) {
 		I18n.lang = language;
-		data = new Data(language, backgroundColor(), data.moduleProfile());
+		data = new Data(language, backgroundColor(), data.moduleProfile(), font());
+		ModStorage.saveSettings(data);
+	}
+
+	/** Selected font mode: "minecraft" (vanilla bitmap font) or "system" (OS font). */
+	public static String font() {
+		return data.font() != null && FONTS.contains(data.font()) ? data.font() : DEFAULT_FONT;
+	}
+
+	public static boolean isSystemFont() {
+		return "system".equals(font());
+	}
+
+	public static void setFont(String font) {
+		String normalized = FONTS.contains(font) ? font : DEFAULT_FONT;
+		data = new Data(I18n.lang, backgroundColor(), data.moduleProfile(), normalized);
 		ModStorage.saveSettings(data);
 	}
 
@@ -77,7 +95,7 @@ public final class ClientSettings {
 	public static void rememberProfile(Path file) {
 		String path = file.toAbsolutePath().normalize().toString();
 		if (!path.equals(data.moduleProfile())) {
-			data = new Data(I18n.lang, backgroundColor(), path);
+			data = new Data(I18n.lang, backgroundColor(), path, font());
 			ModStorage.saveSettings(data);
 		}
 	}

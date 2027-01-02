@@ -4,6 +4,7 @@ import dev1503.circlor4j.client.module.Module;
 import dev1503.circlor4j.client.module.ModuleManager;
 import dev1503.circlor4j.client.module.modules.ArraylistModule;
 import dev1503.circlor4j.client.module.modules.ClickGuiModule;
+import dev1503.circlor4j.ui.font.UiFont;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
@@ -80,7 +80,6 @@ public final class HorionArrayList {
 		if (mc.level == null) {
 			return;
 		}
-		Font font = mc.font;
 		int screenWidth = mc.getWindow().getGuiScaledWidth();
 		int screenHeight = mc.getWindow().getGuiScaledHeight();
 
@@ -165,7 +164,7 @@ public final class HorionArrayList {
 		}
 		for (int i = 0; i < count; i++) {
 			ArrayListItem item = items.get(layouts.get(i).id);
-			drawRowText(graphics, font, item, xs[i], ys[i], widths[i]);
+			drawRowText(graphics, item, xs[i], ys[i], widths[i]);
 		}
 		for (int i = 0; i < count; i++) {
 			ArrayListItem item = items.get(layouts.get(i).id);
@@ -173,7 +172,7 @@ public final class HorionArrayList {
 			Integer nextBorderX = i < count - 1 ? borderXOf(xs[i + 1], widths[i + 1], gravity) : null;
 			Integer prevWidth = i > 0 ? widths[i - 1] : null;
 			Integer nextWidth = i < count - 1 ? widths[i + 1] : null;
-			drawRowBorder(graphics, font, item, xs[i], ys[i], widths[i], i, count, prevBorderX, nextBorderX, prevWidth, nextWidth);
+			drawRowBorder(graphics, item, xs[i], ys[i], widths[i], i, count, prevBorderX, nextBorderX, prevWidth, nextWidth);
 		}
 
 		// exiting rows slide out from their frozen position without holding a layout slot
@@ -187,10 +186,10 @@ public final class HorionArrayList {
 			float slideDir = isRightGravity(gravity) ? 1.0F : -1.0F;
 			float y = currentY.getOrDefault(id, 0.0F);
 			float x = currentX.getOrDefault(id, isRightGravity(gravity) ? screenWidth : 0.0F) + slideDir * screenWidth * exit;
-			int rowH = rowHeightPx(font);
-			int width = (int) measureItemWidth(font, item);
+			int rowH = rowHeightPx();
+			int width = (int) measureItemWidth(item);
 			drawRowBackground(graphics, (int) x, (int) y, width);
-			drawRowText(graphics, font, item, x, y, width);
+			drawRowText(graphics, item, x, y, width);
 		}
 
 		// advance animations and remove finished exits
@@ -254,60 +253,22 @@ public final class HorionArrayList {
 	}
 
 	private static String modeTextFor(Module module) {
-		if (!ArraylistModule.isShowModes()) {
-			return null;
-		}
-		String mode = null;
-		for (Module.Setting setting : module.getSettings()) {
-			if (setting instanceof Module.DropdownSetting dropdown) {
-				if (dropdown.path().endsWith("/mode")) {
-					int index = (int) module.getStatus().getDouble(dropdown.path(), dropdown.defaultIndex());
-					if (index >= 0 && index < dropdown.itemFallbacks().length) {
-						mode = dropdown.itemFallbacks()[index];
-					}
-				}
-			}
-		}
-		String value = null;
-		for (Module.Setting setting : module.getSettings()) {
-			if (setting instanceof Module.DoubleSetting slider) {
-				double v = module.getStatus().getDouble(slider.path(), slider.defaultValue());
-				value = formatNumber(v, slider.step());
-				break;
-			}
-		}
-		if (mode != null && value != null) {
-			return mode + " " + value;
-		}
-		return mode != null ? mode : value;
+		return ArraylistModule.isShowModes() ? ArrayListModes.textFor(module) : null;
 	}
 
-	private static String formatNumber(double value, double step) {
-		if (step == Math.floor(step)) {
-			return Long.toString(Math.round(value));
-		}
-		int decimals = 0;
-		String plain = java.math.BigDecimal.valueOf(step).stripTrailingZeros().toPlainString();
-		int dot = plain.indexOf('.');
-		if (dot >= 0) {
-			decimals = plain.length() - dot - 1;
-		}
-		return String.format(java.util.Locale.ROOT, "%." + decimals + "f", value);
+	private static float rowHeight() {
+		return UiFont.lineHeight() * ArraylistModule.getTextSize() + ArraylistModule.getRowPadding();
 	}
 
-	private static float rowHeight(Font font) {
-		return font.lineHeight * ArraylistModule.getTextSize() + ArraylistModule.getRowPadding();
+	private static int rowHeightPx() {
+		return Math.max(1, (int) Math.round(rowHeight()));
 	}
 
-	private static int rowHeightPx(Font font) {
-		return Math.max(1, (int) Math.round(rowHeight(font)));
-	}
-
-	private static float measureItemWidth(Font font, ArrayListItem item) {
+	private static float measureItemWidth(ArrayListItem item) {
 		String mainText = mainTextFor(item);
 		String modeText = modeTextFor(item);
 		String fullText = modeText != null ? mainText + modeText : mainText;
-		return font.width(fullText) * ArraylistModule.getTextSize() + ArraylistModule.getRowPadding() * 2.0F;
+		return UiFont.width(fullText) * ArraylistModule.getTextSize() + ArraylistModule.getRowPadding() * 2.0F;
 	}
 
 	private static String mainTextFor(ArrayListItem item) {
@@ -346,12 +307,12 @@ public final class HorionArrayList {
 		boolean top = gravity == GRAVITY_TOP_LEFT || gravity == GRAVITY_TOP_RIGHT;
 		boolean right = gravity == GRAVITY_TOP_RIGHT || gravity == GRAVITY_BOTTOM_RIGHT;
 		entries.sort((a, b) -> {
-			float wa = measureItemWidth(Minecraft.getInstance().font, a.getValue());
-			float wb = measureItemWidth(Minecraft.getInstance().font, b.getValue());
+			float wa = measureItemWidth(a.getValue());
+			float wb = measureItemWidth(b.getValue());
 			return Float.compare(top ? wb : wa, top ? wa : wb);
 		});
 
-		int rowH = rowHeightPx(Minecraft.getInstance().font);
+		int rowH = rowHeightPx();
 		int contentHeight = rowH * entries.size();
 		boolean bottom = gravity == GRAVITY_BOTTOM_LEFT || gravity == GRAVITY_BOTTOM_RIGHT;
 		float startY = bottom && screenHeight - EDGE_PADDING * 2 >= contentHeight
@@ -361,7 +322,7 @@ public final class HorionArrayList {
 		List<RowLayout> rows = new ArrayList<>();
 		float y = startY;
 		for (Map.Entry<Integer, ArrayListItem> entry : entries) {
-			float rowWidth = measureItemWidth(Minecraft.getInstance().font, entry.getValue());
+			float rowWidth = measureItemWidth(entry.getValue());
 			float x = right ? screenWidth - EDGE_PADDING - rowWidth : EDGE_PADDING;
 			rows.add(new RowLayout(entry.getKey(), x, y, rowWidth));
 			y += rowH;
@@ -373,18 +334,18 @@ public final class HorionArrayList {
 	}
 
 	private static void drawRowBackground(GuiGraphicsExtractor graphics, int x, int y, int width) {
-		CanvasRender.fillRect(graphics, x, y, width, rowHeightPx(Minecraft.getInstance().font), ArraylistModule.getBackgroundColor());
+		CanvasRender.fillRect(graphics, x, y, width, rowHeightPx(), ArraylistModule.getBackgroundColor());
 	}
 
-	private static void drawRowText(GuiGraphicsExtractor graphics, Font font, ArrayListItem item, float x, float y, float width) {
+	private static void drawRowText(GuiGraphicsExtractor graphics, ArrayListItem item, float x, float y, float width) {
 		int color = colorFor(item, 0);
 		String mainText = mainTextFor(item);
 		String modeText = modeTextFor(item);
 		float scale = ArraylistModule.getTextSize();
-		float mainWidth = font.width(mainText) * scale;
-		float modeWidth = modeText != null ? font.width(modeText) * scale : 0.0F;
+		float mainWidth = UiFont.width(mainText) * scale;
+		float modeWidth = modeText != null ? UiFont.width(modeText) * scale : 0.0F;
 		float pad = ArraylistModule.getRowPadding();
-		float textY = y + (rowHeight(font) - font.lineHeight * scale) / 2.0F;
+		float textY = y + (rowHeight() - UiFont.lineHeight() * scale) / 2.0F;
 
 		float mainX;
 		float modeX;
@@ -397,14 +358,14 @@ public final class HorionArrayList {
 		}
 
 		if (ArraylistModule.isTextShadow()) {
-			CanvasRender.drawText(graphics, font, mainText, mainX + 1, textY + 1, shadowColorOf(color), scale);
+			CanvasRender.drawText(graphics, mainText, mainX + 1, textY + 1, shadowColorOf(color), scale);
 			if (modeText != null) {
-				CanvasRender.drawText(graphics, font, modeText, modeX + 1, textY + 1, shadowColorOf(MODE_TEXT_COLOR), scale);
+				CanvasRender.drawText(graphics, modeText, modeX + 1, textY + 1, shadowColorOf(MODE_TEXT_COLOR), scale);
 			}
 		}
-		CanvasRender.drawText(graphics, font, mainText, mainX, textY, color, scale);
+		CanvasRender.drawText(graphics, mainText, mainX, textY, color, scale);
 		if (modeText != null) {
-			CanvasRender.drawText(graphics, font, modeText, modeX, textY, MODE_TEXT_COLOR, scale);
+			CanvasRender.drawText(graphics, modeText, modeX, textY, MODE_TEXT_COLOR, scale);
 		}
 	}
 
@@ -418,7 +379,6 @@ public final class HorionArrayList {
 
 	private static void drawRowBorder(
 		GuiGraphicsExtractor graphics,
-		Font font,
 		ArrayListItem item,
 		int x,
 		int y,
@@ -435,7 +395,7 @@ public final class HorionArrayList {
 		if (mode == 0) {
 			return;
 		}
-		int ih = rowHeightPx(font);
+		int ih = rowHeightPx();
 		int bw = Math.max(1, (int) Math.round(ArraylistModule.getBorderThickness()));
 		boolean left = isLeftGravity(ArraylistModule.getGravity());
 		int borderX = left ? x + width : x;

@@ -30,12 +30,16 @@
 		"FlyLocalPlayerMixin",
 		"FlyTravelMixin",
 		"JetpackTravelMixin",
+		"BoatFlyMixin",
+		"BoatFlyInputMixin",
 		"LivingEntityAccessor",
+		"GuiGraphicsExtractorAccessor",
 		"LowFireScreenEffectMixin",
 		"NoFogGameRendererMixin",
 		"NoHurtCamGameRendererMixin",
 		"NoClipPlayerMixin",
 		"TimerDeltaTrackerMixin",
+		"SurfaceWalkerEntityMixin",
 		"WebBlockMixin"
 	],
 	"injectors": {

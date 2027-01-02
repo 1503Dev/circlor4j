@@ -20,6 +20,9 @@ import dev1503.circlor4j.ui.component.KeyBindPanel;
 import dev1503.circlor4j.ui.component.Slider;
 import dev1503.circlor4j.ui.component.TextButton;
 import dev1503.circlor4j.ui.component.UiText;
+import dev1503.circlor4j.ui.font.UiFont;
+import dev1503.circlor4j.ui.hud.HudEditorScreen;
+import dev1503.circlor4j.ui.hud.HudManager;
 import dev1503.circlor4j.ui.screen.SystemFilePicker;
 import java.awt.Desktop;
 import java.net.URI;
@@ -61,6 +64,9 @@ public class ClickGuiScreen extends Screen {
 	private final Button saveConfig = new TextButton("", 0, 0, 64, 12, () -> this.chooseConfig(true));
 	private final ContextMenu languageMenu = new ContextMenu();
 	private final Button languageButton = new TextButton("", 0, 0, 64, 12, this::openLanguageMenu);
+	private final ContextMenu fontMenu = new ContextMenu();
+	private final Button fontButton = new TextButton("", 0, 0, 64, 12, this::openFontMenu);
+	private final Button editHudButton = new TextButton("", 0, 0, 64, 12, () -> this.minecraft.gui.setScreen(new HudEditorScreen()));
 	private ColorPicker backgroundPicker;
 	private Tab activeTab = Tab.MODULES;
 	private Dropdown activeMenu;
@@ -228,6 +234,7 @@ public class ClickGuiScreen extends Screen {
 		}
 		this.keyBindPanel.closeMenu();
 		this.languageMenu.close();
+		this.fontMenu.close();
 		this.backgroundPicker.closeWindow();
 		this.activeTab = tab;
 	}
@@ -277,8 +284,8 @@ public class ClickGuiScreen extends Screen {
 		UiText.scaledText(graphics, this.font, versionText, this.width / 2 - versionWidth / 2, this.height - 16, 0xFFAAAAAA);
 
 		String updateText = I18n.t("clickgui.update_available", "New version is ready");
-		int textW = this.font.width(updateText);
-		int textH = this.font.lineHeight;
+		int textW = UiFont.width(updateText);
+		int textH = UiFont.lineHeight();
 		int padding = 2;
 		int boxW = textW + padding * 2;
 		int boxH = textH + padding * 2;
@@ -301,6 +308,7 @@ public class ClickGuiScreen extends Screen {
 				return false;
 			}
 			ClientSettings.rememberProfile(file);
+			HudManager.syncAll(status);
 			this.rebuildWindows();
 			this.renderedLang = I18n.lang;
 			this.keyBindPanel = new KeyBindPanel(this);
@@ -326,11 +334,26 @@ public class ClickGuiScreen extends Screen {
 			ClientSettings.LANGUAGES.indexOf(I18n.lang));
 	}
 
+	private void openFontMenu() {
+		this.fontMenu.close();
+		for (String font : ClientSettings.FONTS) {
+			this.fontMenu.add(I18n.t("font." + font, font), () -> ClientSettings.setFont(font));
+		}
+		this.fontMenu.open(this.fontButton.getX(), this.fontButton.getY() + this.fontButton.getHeight(),
+			ClientSettings.FONTS.indexOf(ClientSettings.font()));
+	}
+
+	private String fontLabel(String font) {
+		return I18n.t("font." + font, font);
+	}
+
 	private void layoutConfigButtons() {
 		int x = this.width - this.settingsLeft() - this.loadConfig.getWidth() - 5;
 		this.loadConfig.setPosition(x, LIST_TOP + 4);
 		this.saveConfig.setPosition(x, LIST_TOP + 18);
 		this.languageButton.setPosition(x, LIST_TOP + 41);
+		this.fontButton.setPosition(x, LIST_TOP + 85);
+		this.editHudButton.setPosition(x, LIST_TOP + 106);
 		int left = this.settingsLeft();
 		this.backgroundPicker.setPosition(left, LIST_TOP + 61);
 		this.backgroundPicker.setWidth(this.width - 2 * left);
@@ -357,7 +380,18 @@ public class ClickGuiScreen extends Screen {
 		graphics.fill(left, LIST_TOP + 61, this.width - left, LIST_TOP + 79, 0x8B101010);
 		this.backgroundPicker.renderRow(graphics, this.font, mouseX, mouseY, 6, 0xFFFFFFFF);
 		this.backgroundPicker.renderWindow(graphics, this.font, mouseX, mouseY);
+		graphics.fill(left, LIST_TOP + 82, this.width - left, LIST_TOP + 100, 0x8B101010);
+		UiText.scaledText(graphics, this.font, I18n.t("clickgui.settings.font", "Font"), left + 6,
+			UiText.centerY(LIST_TOP + 82, 18), 0xFFFFFFFF);
+		this.fontButton.setLabel(this.fontLabel(ClientSettings.font()));
+		this.fontButton.render(graphics, this.font, mouseX, mouseY);
+		graphics.fill(left, LIST_TOP + 103, this.width - left, LIST_TOP + 121, 0x8B101010);
+		UiText.scaledText(graphics, this.font, I18n.t("clickgui.settings.edit_hud", "Edit HUD"), left + 6,
+			UiText.centerY(LIST_TOP + 103, 18), 0xFFFFFFFF);
+		this.editHudButton.setLabel(I18n.t("clickgui.settings.edit_hud", "Edit HUD"));
+		this.editHudButton.render(graphics, this.font, mouseX, mouseY);
 		this.languageMenu.render(graphics, this.font, mouseX, mouseY);
+		this.fontMenu.render(graphics, this.font, mouseX, mouseY);
 	}
 
 	private void renderModulesTab(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -424,6 +458,11 @@ public class ClickGuiScreen extends Screen {
 				this.languageMenu.close();
 				return true;
 			}
+			if (this.fontMenu.isOpen()) {
+				this.fontMenu.mouseClicked(event);
+				this.fontMenu.close();
+				return true;
+			}
 			if (this.backgroundPicker.isWindowOpen()) {
 				if (this.backgroundPicker.mouseClickedWindow(event, this.font)) {
 					return true;
@@ -434,7 +473,8 @@ public class ClickGuiScreen extends Screen {
 				}
 			}
 			return this.loadConfig.mouseClicked(event) || this.saveConfig.mouseClicked(event)
-				|| this.languageButton.mouseClicked(event) || this.backgroundPicker.mouseClickedRow(event);
+				|| this.languageButton.mouseClicked(event) || this.backgroundPicker.mouseClickedRow(event)
+				|| this.fontButton.mouseClicked(event) || this.editHudButton.mouseClicked(event);
 		}
 		if (this.activeTab == Tab.KEYBINDS) {
 			return this.keyBindPanel.mouseClicked(event, this.width, this.height, LIST_TOP);
@@ -634,8 +674,9 @@ public class ClickGuiScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (this.activeTab == Tab.SETTINGS) {
-			if (event.isEscape() && (this.languageMenu.isOpen() || this.backgroundPicker.isWindowOpen())) {
+			if (event.isEscape() && (this.languageMenu.isOpen() || this.fontMenu.isOpen() || this.backgroundPicker.isWindowOpen())) {
 				this.languageMenu.close();
+				this.fontMenu.close();
 				this.backgroundPicker.closeWindow();
 				return true;
 			}

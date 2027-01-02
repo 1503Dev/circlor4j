@@ -1,11 +1,21 @@
 package dev1503.circlor4j.client.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev1503.circlor4j.client.module.modules.XrayModule;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -32,33 +42,43 @@ public final class XrayRenderer {
 	private record Outline(VoxelShape shape, int color) {
 	}
 
+	private record LayerBlock(BlockPos pos, BlockState state) {
+	}
+
 	private static final List<Outline> cachedOutlines = new ArrayList<>();
+	private static final List<LayerBlock> cachedLayerBlocks = new ArrayList<>();
+	private static final RandomSource modelRandom = RandomSource.create();
+	private static final List<BlockStateModelPart> modelParts = new ObjectArrayList<>();
 	private static int cachedVersion = -1;
 	private static int cachedCenterX;
 	private static int cachedCenterY;
 	private static int cachedCenterZ;
 	private static int cachedRadius;
 	private static int cachedVerticalRadius;
+	private static int cachedMode = -1;
 	private static boolean cachedFastRender;
 
 	private XrayRenderer() {
 	}
 
-	private static boolean isDirty(Minecraft mc, BlockPos center, int radius, int verticalRadius, int version, boolean fastRender) {
+	private static boolean isDirty(BlockPos center, int radius, int verticalRadius, int version, int mode, boolean fastRender) {
 		return cachedVersion != version
 			|| cachedRadius != radius
 			|| cachedVerticalRadius != verticalRadius
+			|| cachedMode != mode
 			|| cachedFastRender != fastRender
 			|| cachedCenterX != center.getX()
 			|| cachedCenterY != center.getY()
 			|| cachedCenterZ != center.getZ();
 	}
 
-	private static void rebuild(Minecraft mc, BlockPos center, int radius, int verticalRadius, int version, boolean fastRender) {
+	private static void rebuild(Minecraft mc, BlockPos center, int radius, int verticalRadius, int version, int mode, boolean fastRender) {
 		cachedOutlines.clear();
+		cachedLayerBlocks.clear();
 		cachedVersion = version;
 		cachedRadius = radius;
 		cachedVerticalRadius = verticalRadius;
+		cachedMode = mode;
 		cachedFastRender = fastRender;
 		cachedCenterX = center.getX();
 		cachedCenterY = center.getY();
@@ -75,7 +95,7 @@ public final class XrayRenderer {
 		int maxY = center.getY() + halfVerticalBlocks;
 
 		LongSet orePositions = new LongOpenHashSet();
-		Map<Long, Block> positionToBlock = new HashMap<>();
+		Map<Long, BlockState> positionToState = new HashMap<>();
 
 		int minChunkX = SectionPos.blockToSectionCoord(minX);
 		int maxChunkX = SectionPos.blockToSectionCoord(maxX);
@@ -118,7 +138,7 @@ public final class XrayRenderer {
 								if (XrayModule.isOre(state)) {
 									long posLong = BlockPos.asLong(wx, wy, wz);
 									orePositions.add(posLong);
-									positionToBlock.put(posLong, state.getBlock());
+									positionToState.put(posLong, state);
 								}
 							}
 						}
@@ -127,13 +147,20 @@ public final class XrayRenderer {
 			}
 		}
 
+		if (mode == XrayModule.MODE_LAYER) {
+			for (long posLong : orePositions) {
+				cachedLayerBlocks.add(new LayerBlock(BlockPos.of(posLong), positionToState.get(posLong)));
+			}
+			return;
+		}
+
 		LongSet visited = new LongOpenHashSet();
 
 		for (long startLong : orePositions) {
 			if (visited.contains(startLong)) {
 				continue;
 			}
-			Block startBlock = positionToBlock.get(startLong);
+			Block startBlock = positionToState.get(startLong).getBlock();
 
 			List<VoxelShape> blockShapes = new ArrayList<>();
 			int minCX = Integer.MAX_VALUE;
@@ -176,7 +203,7 @@ public final class XrayRenderer {
 				for (int[] offset : NEIGHBORS) {
 					long neighbor = BlockPos.asLong(pos.getX() + offset[0], pos.getY() + offset[1], pos.getZ() + offset[2]);
 					if (orePositions.contains(neighbor) && !visited.contains(neighbor)) {
-						if (positionToBlock.get(neighbor) == startBlock) {
+						if (positionToState.get(neighbor).getBlock() == startBlock) {
 							visited.add(neighbor);
 							queue.add(neighbor);
 						}
@@ -205,25 +232,62 @@ public final class XrayRenderer {
 		}
 	}
 
-	public static void render(com.mojang.blaze3d.vertex.PoseStack poseStack,
-							  net.minecraft.client.renderer.SubmitNodeCollector collector,
-							  Vec3 cameraPos) {
+	public static void render(PoseStack poseStack, SubmitNodeCollector collector, Vec3 cameraPos) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null || !XrayModule.isActive()) {
 			return;
 		}
 		int radius = XrayModule.getRadius();
 		int verticalRadius = XrayModule.getVerticalRadius();
+		int mode = XrayModule.getMode();
 		boolean fastRender = XrayModule.isFastRender();
 		int version = XrayModule.getBlockCacheVersion();
 		BlockPos center = mc.player.blockPosition();
 
-		if (isDirty(mc, center, radius, verticalRadius, version, fastRender)) {
-			rebuild(mc, center, radius, verticalRadius, version, fastRender);
+		if (isDirty(center, radius, verticalRadius, version, mode, fastRender)) {
+			rebuild(mc, center, radius, verticalRadius, version, mode, fastRender);
 		}
 
-		for (Outline outline : cachedOutlines) {
-			collector.submitShapeOutline(poseStack, outline.shape, XrayRenderType.XRAY, outline.color, 2.0f, true);
+		if (mode == XrayModule.MODE_LAYER) {
+			renderLayer(mc, poseStack, collector);
+		} else {
+			for (Outline outline : cachedOutlines) {
+				collector.submitShapeOutline(poseStack, outline.shape, XrayRenderType.XRAY, outline.color, 2.0f, true);
+			}
+		}
+	}
+
+	private static void renderLayer(Minecraft mc, PoseStack poseStack, SubmitNodeCollector collector) {
+		BlockStateModelSet models = mc.getModelManager().getBlockStateModelSet();
+		for (LayerBlock entry : cachedLayerBlocks) {
+			BlockState state = entry.state();
+			BlockStateModel model = models.get(state);
+			if (model == null) {
+				continue;
+			}
+			modelParts.clear();
+			modelRandom.setSeed(state.getSeed(entry.pos()));
+			model.collectParts(modelRandom, modelParts);
+			if (modelParts.isEmpty()) {
+				continue;
+			}
+			BlockPos pos = entry.pos();
+			Vec3 offset = state.getOffset(pos);
+			poseStack.pushPose();
+			poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
+			if (offset.x != 0.0 || offset.y != 0.0 || offset.z != 0.0) {
+				poseStack.translate(offset.x, offset.y, offset.z);
+			}
+			collector.submitBlockModel(
+				poseStack,
+				XrayRenderType.LAYER,
+				List.copyOf(modelParts),
+				BlockModelRenderState.EMPTY_TINTS,
+				LightCoordsUtil.FULL_BRIGHT,
+				OverlayTexture.NO_OVERLAY,
+				-1
+			);
+			poseStack.popPose();
 		}
 	}
 }

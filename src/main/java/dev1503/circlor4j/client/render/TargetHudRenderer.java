@@ -2,12 +2,12 @@ package dev1503.circlor4j.client.render;
 
 import dev1503.circlor4j.client.mixin.EntityPortraitAccessor;
 import dev1503.circlor4j.client.module.modules.TargetHudModule;
+import dev1503.circlor4j.ui.font.UiFont;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -136,18 +136,17 @@ public final class TargetHudRenderer {
 		graphics.fill(0, 0, 2, HEIGHT, accent);
 		graphics.fill(6, 6, 38, 38, ARGB.multiplyAlpha(0xFF262F40, alpha));
 
-		Font font = mc.font;
 		String distance = Math.round(mc.player.distanceTo(target) * 10) / 10F + "m";
-		int distanceX = left + BAR_WIDTH - font.width(distance);
-		String name = font.plainSubstrByWidth(target.getName().getString(), distanceX - left - 5);
-		graphics.text(font, name, left, 7, ARGB.multiplyAlpha(0xFFFFFFFF, alpha), false);
-		graphics.text(font, distance, distanceX, 7, ARGB.multiplyAlpha(0xFFB6C3D9, alpha), false);
+		int distanceX = left + BAR_WIDTH - UiFont.width(distance);
+		String name = UiFont.plainSubstrByWidth(target.getName().getString(), distanceX - left - 5);
+		UiFont.draw(graphics, name, left, 7, ARGB.multiplyAlpha(0xFFFFFFFF, alpha), false);
+		UiFont.draw(graphics, distance, distanceX, 7, ARGB.multiplyAlpha(0xFFB6C3D9, alpha), false);
 		String hp = (int) Math.ceil(health) + " / " + (int) Math.ceil(max) + " HP";
-		graphics.text(font, hp, left, 20, accent, false);
+		UiFont.draw(graphics, hp, left, 20, accent, false);
 		int absorption = (int) Math.ceil(target.getAbsorptionAmount());
 		if (absorption > 0) {
 			String bonus = "+" + absorption;
-			graphics.text(font, bonus, left + BAR_WIDTH - font.width(bonus), 20, ARGB.multiplyAlpha(0xFFFFD45E, alpha), false);
+			UiFont.draw(graphics, bonus, left + BAR_WIDTH - UiFont.width(bonus), 20, ARGB.multiplyAlpha(0xFFFFD45E, alpha), false);
 		}
 		graphics.fill(left, 33, left + BAR_WIDTH, 38, ARGB.multiplyAlpha(0xFF364156, alpha));
 		graphics.fill(left, 33, left + Math.round(BAR_WIDTH * ratio), 38, accent);
